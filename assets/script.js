@@ -92,6 +92,130 @@ try {
   );
   moonOrbit.add(orbit);
 
+  const observerDate = new Date("2026-12-23T12:00:00Z");
+  const julianDate = observerDate.getTime() / 86400000 + 2440587.5;
+  const daysFromJ2000 = julianDate - 2451545.0;
+
+  const orbitalElements = {
+    Mercury: [0.3871, 0.2056, 7.005, 48.331, 29.124, 174.795],
+    Venus: [0.7233, 0.0068, 3.394, 76.680, 54.891, 50.416],
+    Earth: [1.0000, 0.0167, 0.000, 0.000, 102.937, 357.529],
+    Mars: [1.5237, 0.0934, 1.850, 49.558, 286.502, 19.373],
+    Jupiter: [5.2028, 0.0489, 1.303, 100.464, 273.867, 20.020],
+    Saturn: [9.5388, 0.0565, 2.489, 113.665, 339.392, 317.020],
+    Uranus: [19.1914, 0.0463, 0.773, 74.006, 96.998, 142.590],
+    Neptune: [30.0611, 0.0097, 1.770, 131.784, 273.187, 256.225]
+  };
+
+  function solveHeliocentricPosition(name) {
+    const [baseA, baseE, baseI, baseN, baseW, baseM] = orbitalElements[name];
+    const meanMotionByName = {
+      Mercury: 4.09236,
+      Venus: 1.60213,
+      Earth: 0.985609,
+      Mars: 0.524039,
+      Jupiter: 0.083092,
+      Saturn: 0.033459,
+      Uranus: 0.011725,
+      Neptune: 0.005994
+    };
+    const radians = Math.PI / 180;
+    let meanAnomaly = THREE.MathUtils.degToRad(baseM + meanMotionByName[name] * daysFromJ2000);
+    let eccentricAnomaly = meanAnomaly;
+    for (let index = 0; index < 8; index += 1) {
+      eccentricAnomaly -= (eccentricAnomaly - baseE * Math.sin(eccentricAnomaly) - meanAnomaly) / (1 - baseE * Math.cos(eccentricAnomaly));
+    }
+    const xOrbital = baseA * (Math.cos(eccentricAnomaly) - baseE);
+    const yOrbital = baseA * Math.sqrt(1 - baseE * baseE) * Math.sin(eccentricAnomaly);
+    const longitudePerihelion = THREE.MathUtils.degToRad(baseW);
+    const ascendingNode = THREE.MathUtils.degToRad(baseN);
+    const inclination = THREE.MathUtils.degToRad(baseI);
+    const cosW = Math.cos(longitudePerihelion);
+    const sinW = Math.sin(longitudePerihelion);
+    const cosN = Math.cos(ascendingNode);
+    const sinN = Math.sin(ascendingNode);
+    const cosI = Math.cos(inclination);
+    const sinI = Math.sin(inclination);
+    return new THREE.Vector3(
+      (cosW * cosN - sinW * sinN * cosI) * xOrbital + (-sinW * cosN - cosW * sinN * cosI) * yOrbital,
+      (cosW * sinN + sinW * cosN * cosI) * xOrbital + (-sinW * sinN + cosW * cosN * cosI) * yOrbital,
+      sinW * sinI * xOrbital + cosW * sinI * yOrbital
+    );
+  }
+
+  const earthHeliocentric = solveHeliocentricPosition("Earth");
+  const planetData = [
+    ["Mercury", 0xb7b6ad, 0.09], ["Venus", 0xf3d28f, 0.13],
+    ["Mars", 0xc75d45, 0.11], ["Jupiter", 0xd8bd91, 0.24],
+    ["Saturn", 0xe1c78a, 0.20], ["Uranus", 0x91c8d6, 0.16],
+    ["Neptune", 0x557fd1, 0.16]
+  ];
+
+  const planetLabelLayer = document.createElement("div");
+  planetLabelLayer.className = "planet-label-layer";
+  visual.appendChild(planetLabelLayer);
+  const planetLabels = {};
+
+  const planetMeshes = {};
+  planetData.forEach(([name, color, size]) => {
+    const relative = solveHeliocentricPosition(name).sub(earthHeliocentric);
+    const auDistance = relative.length();
+    const displayDistance = Math.min(5.15, 3.15 + Math.log10(1 + auDistance) * 2.35);
+    relative.normalize().multiplyScalar(displayDistance);
+
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(size, 32, 32),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.05 })
+    );
+    mesh.position.copy(relative);
+    mesh.userData.name = name;
+    mesh.userData.auDistance = auDistance;
+    planetMeshes[name] = mesh;
+    simulation.add(mesh);
+
+    if (name === "Saturn") {
+      const saturnRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.24, 0.36, 64),
+        new THREE.MeshBasicMaterial({ color: 0xcfc49d, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+      );
+      saturnRing.rotation.x = THREE.MathUtils.degToRad(72);
+      mesh.add(saturnRing);
+    }
+
+    const label = document.createElement("span");
+    label.className = "planet-label";
+    label.textContent = name;
+    planetLabelLayer.appendChild(label);
+    planetLabels[name] = label;
+
+    const ringPoints = [];
+    for (let index = 0; index <= 128; index += 1) {
+      const angle = (index / 128) * Math.PI * 2;
+      ringPoints.push(new THREE.Vector3(Math.cos(angle) * displayDistance, 0, Math.sin(angle) * displayDistance));
+    }
+    const guide = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(ringPoints),
+      new THREE.LineBasicMaterial({ color: 0x5e6d78, transparent: true, opacity: 0.10 })
+    );
+    simulation.add(guide);
+  });
+
+  const sunRelative = earthHeliocentric.clone().multiplyScalar(-1);
+  const sunDisplayDistance = 3.55;
+  const sunDirection = sunRelative.clone().normalize();
+  const sun = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 32, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffc96b })
+  );
+  sun.position.copy(sunDirection.multiplyScalar(sunDisplayDistance));
+  sun.userData.name = "Sun";
+  simulation.add(sun);
+
+  const sunLabel = document.createElement("span");
+  sunLabel.className = "planet-label sun-label";
+  sunLabel.textContent = "Sun";
+  planetLabelLayer.appendChild(sunLabel);
+
   const starsGeometry = new THREE.BufferGeometry();
   const starPositions = [];
   for (let index = 0; index < 900; index += 1) {
@@ -149,6 +273,22 @@ try {
     camera.lookAt(0, 0, 0);
 
     stars.rotation.y = elapsed * 0.0008;
+
+    const updateLabel = (object, label) => {
+      const worldPosition = new THREE.Vector3();
+      object.getWorldPosition(worldPosition);
+      worldPosition.project(camera);
+      const labelX = (worldPosition.x * 0.5 + 0.5) * visual.clientWidth;
+      const labelY = (-worldPosition.y * 0.5 + 0.5) * visual.clientHeight;
+      label.style.left = `${labelX}px`;
+      label.style.top = `${labelY}px`;
+      const inView = labelX > 8 && labelX < visual.clientWidth - 8 && labelY > 8 && labelY < visual.clientHeight - 8;
+      label.style.opacity = worldPosition.z > 1 || !inView ? "0" : "1";
+    };
+
+    Object.entries(planetMeshes).forEach(([name, mesh]) => updateLabel(mesh, planetLabels[name]));
+    updateLabel(sun, sunLabel);
+
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
