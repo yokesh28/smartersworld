@@ -13,7 +13,7 @@ try {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(0, 0.45, 8.4);
+  camera.position.set(0, 0.45, 7.4);
 
   const simulation = new THREE.Group();
   scene.add(simulation);

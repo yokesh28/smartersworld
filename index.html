@@ -13,6 +13,11 @@
 </head>
 <body>
   <main class="page-shell">
+    <div class="visual" aria-label="Full-page Earth-Moon 3D simulation">
+      <canvas id="space-canvas"></canvas>
+      <div class="scene-fallback" aria-hidden="true"><div class="planet"></div></div>
+    </div>
+
     <header class="topbar" aria-label="Site header">
       <a class="brand" href="#" aria-label="SmartersWorld home">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -21,35 +26,19 @@
       <span class="status"><i aria-hidden="true"></i> Building</span>
     </header>
 
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span>01</span> The next frontier is loading</p>
-        <h1 id="hero-title">Science meets<br><em>the impossible.</em></h1>
-        <p class="intro">We’re assembling a new digital universe where curiosity, discovery, and ambitious ideas move at light speed.</p>
-
-        <div class="launch-row">
-          <div class="launch-note">
-            <span class="launch-label">Status</span>
-            <strong>Under construction</strong>
-          </div>
-          <a class="notify-link" href="mailto:hello@smartersworld.com">
-            <span>Get in touch</span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="visual" aria-label="Interactive 3D science and space model">
-        <canvas id="space-canvas"></canvas>
-        <div class="scene-fallback" aria-hidden="true">
-          <div class="planet"></div>
-        </div>
-        <div class="scene-ui" aria-hidden="true">
-          <p>Earth-Moon <span>SW-01</span></p>
-          <p>Scientific model <i></i></p>
-        </div>
-      </div>
+    <section class="construction-overlay" aria-labelledby="construction-title">
+      <p class="eyebrow"><span>01</span> The next frontier is loading</p>
+      <h1 id="construction-title">Under<br><em>construction.</em></h1>
+      <a class="notify-link" href="mailto:hello@smartersworld.com">
+        <span>Get in touch</span>
+        <span class="arrow" aria-hidden="true">↗</span>
+      </a>
     </section>
+
+    <div class="scene-ui" aria-hidden="true">
+      <p>Earth-Moon <span>SW-01</span></p>
+      <p>Scientific model <i></i></p>
+    </div>
 
     <footer>
       <p>© <span id="year"></span> SmartersWorld</p>
