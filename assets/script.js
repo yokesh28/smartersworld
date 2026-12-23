@@ -69,81 +69,26 @@ try {
   );
   earthSystem.add(atmosphere);
 
-  const moonOrbit = new THREE.Group();
-  moonOrbit.rotation.x = THREE.MathUtils.degToRad(5.14);
-  simulation.add(moonOrbit);
-
-  const moonOrbitRadius = 2.75;
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(0.273, 96, 96),
     new THREE.MeshPhongMaterial({ map: moonMap, shininess: 3 })
   );
-  moon.position.x = moonOrbitRadius;
-  moonOrbit.add(moon);
+  simulation.add(moon);
 
-  const orbitPoints = [];
-  for (let index = 0; index <= 256; index += 1) {
-    const angle = (index / 256) * Math.PI * 2;
-    orbitPoints.push(new THREE.Vector3(Math.cos(angle) * moonOrbitRadius, 0, Math.sin(angle) * moonOrbitRadius));
-  }
-  const orbit = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(orbitPoints),
-    new THREE.LineBasicMaterial({ color: 0x8aa4b5, transparent: true, opacity: 0.22 })
-  );
-  moonOrbit.add(orbit);
+  const ephemerisDateElement = document.getElementById("ephemeris-date");
+  const astronomy = window.Astronomy;
+  const simulationStartDate = new Date();
+  const simulationDaysPerSecond = 1;
 
-  const observerDate = new Date("2026-12-23T12:00:00Z");
-  const julianDate = observerDate.getTime() / 86400000 + 2440587.5;
-  const daysFromJ2000 = julianDate - 2451545.0;
-
-  const orbitalElements = {
-    Mercury: [0.3871, 0.2056, 7.005, 48.331, 29.124, 174.795],
-    Venus: [0.7233, 0.0068, 3.394, 76.680, 54.891, 50.416],
-    Earth: [1.0000, 0.0167, 0.000, 0.000, 102.937, 357.529],
-    Mars: [1.5237, 0.0934, 1.850, 49.558, 286.502, 19.373],
-    Jupiter: [5.2028, 0.0489, 1.303, 100.464, 273.867, 20.020],
-    Saturn: [9.5388, 0.0565, 2.489, 113.665, 339.392, 317.020],
-    Uranus: [19.1914, 0.0463, 0.773, 74.006, 96.998, 142.590],
-    Neptune: [30.0611, 0.0097, 1.770, 131.784, 273.187, 256.225]
-  };
-
-  function solveHeliocentricPosition(name) {
-    const [baseA, baseE, baseI, baseN, baseW, baseM] = orbitalElements[name];
-    const meanMotionByName = {
-      Mercury: 4.09236,
-      Venus: 1.60213,
-      Earth: 0.985609,
-      Mars: 0.524039,
-      Jupiter: 0.083092,
-      Saturn: 0.033459,
-      Uranus: 0.011725,
-      Neptune: 0.005994
-    };
-    const radians = Math.PI / 180;
-    let meanAnomaly = THREE.MathUtils.degToRad(baseM + meanMotionByName[name] * daysFromJ2000);
-    let eccentricAnomaly = meanAnomaly;
-    for (let index = 0; index < 8; index += 1) {
-      eccentricAnomaly -= (eccentricAnomaly - baseE * Math.sin(eccentricAnomaly) - meanAnomaly) / (1 - baseE * Math.cos(eccentricAnomaly));
-    }
-    const xOrbital = baseA * (Math.cos(eccentricAnomaly) - baseE);
-    const yOrbital = baseA * Math.sqrt(1 - baseE * baseE) * Math.sin(eccentricAnomaly);
-    const longitudePerihelion = THREE.MathUtils.degToRad(baseW);
-    const ascendingNode = THREE.MathUtils.degToRad(baseN);
-    const inclination = THREE.MathUtils.degToRad(baseI);
-    const cosW = Math.cos(longitudePerihelion);
-    const sinW = Math.sin(longitudePerihelion);
-    const cosN = Math.cos(ascendingNode);
-    const sinN = Math.sin(ascendingNode);
-    const cosI = Math.cos(inclination);
-    const sinI = Math.sin(inclination);
-    return new THREE.Vector3(
-      (cosW * cosN - sinW * sinN * cosI) * xOrbital + (-sinW * cosN - cosW * sinN * cosI) * yOrbital,
-      (cosW * sinN + sinW * cosN * cosI) * xOrbital + (-sinW * sinN + cosW * cosN * cosI) * yOrbital,
-      sinW * sinI * xOrbital + cosW * sinI * yOrbital
-    );
+  function getGeocentricVector(bodyName, date) {
+    const vector = astronomy.GeoVector(astronomy.Body[bodyName], date, true);
+    return new THREE.Vector3(vector.x, vector.z, vector.y);
   }
 
-  const earthHeliocentric = solveHeliocentricPosition("Earth");
+  function getSimulationDate(elapsedSeconds) {
+    return new Date(simulationStartDate.getTime() + elapsedSeconds * simulationDaysPerSecond * 86400000);
+  }
+
   const planetData = [
     ["Mercury", 0xb7b6ad, 0.09], ["Venus", 0xf3d28f, 0.13],
     ["Mars", 0xc75d45, 0.11], ["Jupiter", 0xd8bd91, 0.24],
@@ -158,18 +103,14 @@ try {
 
   const planetMeshes = {};
   planetData.forEach(([name, color, size]) => {
-    const relative = solveHeliocentricPosition(name).sub(earthHeliocentric);
-    const auDistance = relative.length();
-    const displayDistance = Math.min(5.15, 3.15 + Math.log10(1 + auDistance) * 2.35);
-    relative.normalize().multiplyScalar(displayDistance);
+    const displayDistance = 4.1;
 
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(size, 32, 32),
       new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.05 })
     );
-    mesh.position.copy(relative);
+    mesh.position.set(0, 0, 0);
     mesh.userData.name = name;
-    mesh.userData.auDistance = auDistance;
     planetMeshes[name] = mesh;
     simulation.add(mesh);
 
@@ -200,14 +141,12 @@ try {
     simulation.add(guide);
   });
 
-  const sunRelative = earthHeliocentric.clone().multiplyScalar(-1);
   const sunDisplayDistance = 3.55;
-  const sunDirection = sunRelative.clone().normalize();
   const sun = new THREE.Mesh(
     new THREE.SphereGeometry(0.22, 32, 32),
     new THREE.MeshBasicMaterial({ color: 0xffc96b })
   );
-  sun.position.copy(sunDirection.multiplyScalar(sunDisplayDistance));
+  sun.position.set(sunDisplayDistance, 0, 0);
   sun.userData.name = "Sun";
   simulation.add(sun);
 
@@ -256,17 +195,28 @@ try {
   const clock = new THREE.Clock();
   function animate() {
     const elapsed = clock.getElapsedTime();
+    const simulationDate = getSimulationDate(elapsed);
 
-    const earthSiderealSeconds = 14;
-    const moonOrbitSeconds = earthSiderealSeconds * 27.322;
-    const moonAngle = 0.72 + (elapsed / moonOrbitSeconds) * Math.PI * 2;
-
-    earth.rotation.y = (elapsed / earthSiderealSeconds) * Math.PI * 2;
+    earth.rotation.y = (simulationDate.getTime() / 86400000) * Math.PI * 2;
     clouds.rotation.y = earth.rotation.y * 1.012;
 
-    moonOrbit.rotation.z = THREE.MathUtils.degToRad(5.14);
-    moon.position.set(Math.cos(moonAngle) * moonOrbitRadius, 0, Math.sin(moonAngle) * moonOrbitRadius);
-    moon.rotation.y = moonAngle + Math.PI;
+    const moonVector = getGeocentricVector("Moon", simulationDate);
+    moon.position.copy(moonVector.clone().normalize().multiplyScalar(2.75));
+    moon.rotation.y = Math.atan2(moonVector.x, moonVector.z);
+
+    Object.entries(planetMeshes).forEach(([name, mesh]) => {
+      const vector = getGeocentricVector(name, simulationDate);
+      const displayDistance = Math.min(5.15, 3.15 + Math.log10(1 + vector.length()) * 2.35);
+      mesh.position.copy(vector.clone().normalize().multiplyScalar(displayDistance));
+    });
+
+    const sunVector = getGeocentricVector("Sun", simulationDate);
+    sun.position.copy(sunVector.clone().normalize().multiplyScalar(sunDisplayDistance));
+    sunlight.position.copy(sun.position).normalize().multiplyScalar(12);
+
+    if (ephemerisDateElement) {
+      ephemerisDateElement.textContent = `${simulationDate.toISOString().replace("T", " ").slice(0, 16)} UTC`;
+    }
 
     simulation.rotation.y += (pointerX - simulation.rotation.y) * 0.018;
     simulation.rotation.x += (pointerY - simulation.rotation.x) * 0.018;
