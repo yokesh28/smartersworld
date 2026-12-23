@@ -249,6 +249,7 @@ h1 em { color: var(--lime); font-style: normal; }
   background: currentColor;
 }
 .planet-label.sun-label { color: #ffd18a; }
+.planet-label.sunlight-label { color: #ffe7a5; opacity: 0.92; }
 .scene-ui {
   position: absolute;
   z-index: 3;

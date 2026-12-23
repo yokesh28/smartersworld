@@ -73,6 +73,34 @@ try {
   );
   earthSystem.add(atmosphere);
 
+  const sunlightMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.075, 0.095, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc96b,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthTest: true
+    })
+  );
+  sunlightMarker.position.set(0, 0, 1.08);
+  earthSystem.add(sunlightMarker);
+
+  const sunlightCross = new THREE.Group();
+  const crossX = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.008), new THREE.MeshBasicMaterial({ color: 0xffe7ad }));
+  const crossY = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.22, 0.008), new THREE.MeshBasicMaterial({ color: 0xffe7ad }));
+  sunlightCross.add(crossX, crossY);
+  sunlightCross.position.set(0, 0, 1.082);
+  earthSystem.add(sunlightCross);
+
+  const terminatorGeometry = new THREE.TorusGeometry(1.047, 0.012, 6, 128);
+  const terminator = new THREE.Mesh(
+    terminatorGeometry,
+    new THREE.MeshBasicMaterial({ color: 0xdcecf5, transparent: true, opacity: 0.72 })
+  );
+  terminator.rotation.x = Math.PI / 2;
+  earthSystem.add(terminator);
+
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(0.273, 96, 96),
     new THREE.MeshPhongMaterial({ map: moonMap, shininess: 3 })
@@ -104,6 +132,11 @@ try {
   planetLabelLayer.className = "planet-label-layer";
   visual.appendChild(planetLabelLayer);
   const planetLabels = {};
+
+  const sunlightLabel = document.createElement("span");
+  sunlightLabel.className = "planet-label sunlight-label";
+  sunlightLabel.textContent = "Sunlight";
+  planetLabelLayer.appendChild(sunlightLabel);
 
   const planetMeshes = {};
   planetData.forEach(([name, color, size]) => {
@@ -226,6 +259,17 @@ try {
     sunlight.position.copy(sunDirection.clone().multiplyScalar(12));
     sunlight.target.position.set(0, 0, 0);
 
+    const markerDirection = sunDirection.clone().normalize();
+    earthSystem.worldToLocal(markerDirection);
+    markerDirection.normalize();
+
+    sunlightMarker.position.copy(markerDirection.clone().multiplyScalar(1.08));
+    sunlightMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), markerDirection);
+    sunlightCross.position.copy(markerDirection.clone().multiplyScalar(1.082));
+    sunlightCross.quaternion.copy(sunlightMarker.quaternion);
+
+    terminator.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), markerDirection);
+
     if (ephemerisDateElement) {
       ephemerisDateElement.textContent = `${simulationDate.toISOString().replace("T", " ").slice(0, 16)} UTC · REAL-TIME`;
     }
@@ -250,6 +294,10 @@ try {
 
     Object.entries(planetMeshes).forEach(([name, mesh]) => updateLabel(mesh, planetLabels[name]));
     updateLabel(sun, sunLabel);
+
+    const sunlightPoint = new THREE.Vector3();
+    sunlightCross.getWorldPosition(sunlightPoint);
+    updateLabel({ getWorldPosition: (target) => target.copy(sunlightPoint) }, sunlightLabel);
 
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
