@@ -310,3 +310,47 @@ try {
 } catch (error) {
   console.warn("3D Earth-Moon scene unavailable; using fallback artwork.", error);
 }
+
+// ========================================
+// Preloader Control
+// ========================================
+const preloader = document.querySelector(".preloader");
+
+function hidePreloader() {
+  preloader.classList.add("hidden");
+
+  // Vary progress bar completion slightly
+  const progressValue = Math.floor(Math.random() * 15) + 70;
+  preloader.style.setProperty("--progress", `${progressValue}%`);
+
+  // Remove from DOM after fade completes
+  setTimeout(() => {
+    if (preloader.parentNode) {
+      preloader.parentNode.removeChild(preloader);
+    }
+  }, 600);
+}
+
+// Hide preloader when all resources are loaded
+document.addEventListener("readystatechange", () => {
+  if (document.readyState === "interactive") {
+    requestAnimationFrame(hidePreloader);
+  }
+});
+
+window.addEventListener("load", () => {
+  requestAnimationFrame(hidePreloader);
+});
+
+// Also hide if user clicks or taps anywhere (improves perceived speed)
+document.addEventListener("click", () => {
+  if (!preloader.classList.contains("hidden")) {
+    requestAnimationFrame(hidePreloader);
+  }
+});
+
+document.addEventListener("keydown", () => {
+  if (!preloader.classList.contains("hidden")) {
+    requestAnimationFrame(hidePreloader);
+  }
+});

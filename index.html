@@ -12,6 +12,25 @@
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
+  <!-- Preloader overlay -->
+  <div class="preloader" role="status" aria-label="Loading SmartersWorld">
+    <div class="preloader-background"></div>
+    <div class="preloader-content">
+      <div class="loading-spinner">
+        <div class="orbit-track">
+          <div class="orbit"><i></i></div>
+          <div class="orbit"><i></i></div>
+          <div class="orbit"><i></i></div>
+        </div>
+        <div class="planet-loader"></div>
+      </div>
+      <p class="loading-text">Initializing<span class="glow">...</span></p>
+    </div>
+    <div class="preloader-progress">
+      <div class="progress-bar"></div>
+    </div>
+  </div>
+
   <main class="page-shell">
     <div class="visual" aria-label="Full-page Earth-Moon 3D simulation">
       <canvas id="space-canvas"></canvas>
