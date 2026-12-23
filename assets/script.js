@@ -1,4 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js";
+import * as THREE from "./vendor/three.module.js";
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -41,10 +41,13 @@ try {
     side: THREE.DoubleSide
   });
 
+  const rings = [];
   for (let index = 0; index < 3; index += 1) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.85 + index * 0.34, 0.006, 8, 160), ringMaterial);
     ring.rotation.x = 1.08 + index * 0.12;
     ring.rotation.y = 0.18 - index * 0.11;
+    ring.userData.speed = 0.025 + index * 0.012;
+    rings.push(ring);
     group.add(ring);
   }
 
@@ -75,9 +78,13 @@ try {
   let pointerX = 0;
   let pointerY = 0;
   visual.addEventListener("pointermove", (event) => {
-    const bounds = visual.getBoundingCanvasBounds?.(event) || visual.getBoundingClientRect();
+    const bounds = visual.getBoundingClientRect();
     pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 0.5;
     pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 0.35;
+  });
+  visual.addEventListener("pointerleave", () => {
+    pointerX = 0;
+    pointerY = 0;
   });
 
   function resize() {
@@ -93,12 +100,25 @@ try {
     const elapsed = clock.getElapsedTime();
     group.rotation.y += (pointerX - group.rotation.y) * 0.025;
     group.rotation.x += (pointerY - group.rotation.x) * 0.025;
-    planet.rotation.y = elapsed * 0.08;
-    atmosphere.rotation.y = elapsed * -0.05;
+    group.position.y = Math.sin(elapsed * 0.55) * 0.08;
+    camera.position.x = Math.sin(elapsed * 0.18) * 0.12;
+    camera.position.y = 0.15 + Math.cos(elapsed * 0.22) * 0.06;
+    camera.lookAt(0, 0, 0);
+    planet.rotation.y = elapsed * 0.12;
+    planet.rotation.z = -0.28 + Math.sin(elapsed * 0.28) * 0.04;
+    atmosphere.rotation.y = elapsed * -0.08;
+    atmosphere.scale.setScalar(1 + Math.sin(elapsed * 0.8) * 0.012);
+    rings.forEach((ring, index) => {
+      ring.rotation.z = elapsed * ring.userData.speed * (index % 2 === 0 ? 1 : -1);
+      ring.material.opacity = 0.42 + Math.sin(elapsed * 0.7 + index) * 0.16;
+    });
     moon.position.x = Math.cos(elapsed * 0.24) * 2.15;
     moon.position.y = Math.sin(elapsed * 0.24) * 0.75;
     moon.position.z = Math.sin(elapsed * 0.24) * 0.55;
+    moon.rotation.y = elapsed * 0.5;
+    moon.scale.setScalar(0.9 + Math.sin(elapsed * 1.4) * 0.1);
     stars.rotation.z = elapsed * 0.008;
+    stars.rotation.y = elapsed * 0.006;
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
