@@ -10,6 +10,8 @@ try {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
@@ -39,6 +41,8 @@ try {
       normalMap: earthNormal,
       specularMap: earthSpecular,
       specular: new THREE.Color(0x1e6688),
+      emissive: new THREE.Color(0x10283a),
+      emissiveIntensity: 0.42,
       shininess: 18
     })
   );
@@ -167,10 +171,12 @@ try {
   const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.018, sizeAttenuation: true, transparent: true, opacity: 0.82 }));
   scene.add(stars);
 
-  const sunlight = new THREE.DirectionalLight(0xfff4d6, 4.1);
+  const sunlight = new THREE.DirectionalLight(0xfff4d6, 5.2);
   sunlight.position.set(-5, 3, 5);
   scene.add(sunlight);
-  scene.add(new THREE.AmbientLight(0x1a2633, 0.18));
+  const earthFill = new THREE.HemisphereLight(0x91c8ff, 0x08111d, 0.72);
+  scene.add(earthFill);
+  scene.add(new THREE.AmbientLight(0x4b6680, 0.30));
 
   let pointerX = 0;
   let pointerY = 0;
