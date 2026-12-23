@@ -223,6 +223,113 @@ h1 em { color: var(--lime); font-style: normal; }
   animation: moon-orbit 7s ease-in-out infinite alternate;
 }
 .visual.webgl-ready .scene-fallback { display: none; }
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.preloader.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.preloader-content {
+  text-align: center;
+  width: min(300px, 80vw);
+}
+
+.preloader-title {
+  font-family: "Manrope", sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  margin: 0 0 24px;
+  letter-spacing: -0.04em;
+  color: #f2f0e8;
+}
+
+.preloader-bar-container {
+  width: 100%;
+  height: 2px;
+  background: rgba(242, 240, 232, 0.1);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.preloader-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--lime);
+  transition: width 0.3s ease;
+}
+
+.preloader-status {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: rgba(242, 240, 232, 0.5);
+  margin: 0;
+}
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.preloader.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.preloader-content {
+  text-align: center;
+  width: min(300px, 80vw);
+}
+
+.preloader-title {
+  font-family: "Manrope", sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  margin: 0 0 24px;
+  letter-spacing: -0.04em;
+  color: #f2f0e8;
+}
+
+.preloader-bar-container {
+  width: 100%;
+  height: 2px;
+  background: rgba(242, 240, 232, 0.1);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.preloader-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--lime);
+  transition: width 0.3s ease;
+}
+
+.preloader-status {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: rgba(242, 240, 232, 0.5);
+  margin: 0;
+}
+
 .planet-label-layer {
   position: absolute;
   z-index: 4;

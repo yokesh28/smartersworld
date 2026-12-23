@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -15,7 +15,19 @@
   <main class="page-shell">
     <div class="visual" aria-label="Full-page Earth-Moon 3D simulation">
       <canvas id="space-canvas"></canvas>
-      <div class="scene-fallback" aria-hidden="true"><div class="planet"></div></div>
+      <div class="scene-fallback" aria-hidden="true">
+        <div class="planet"></div>
+      </div>
+    </div>
+
+    <div id="preloader" class="preloader">
+      <div class="preloader-content">
+        <h2 class="preloader-title">SMartersWorld</h2>
+        <div class="preloader-bar-container">
+          <div id="preloader-bar" class="preloader-bar"></div>
+        </div>
+        <p class="preloader-status" id="preloader-status">Initializing launch sequence...</p>
+      </div>
     </div>
 
     <header class="topbar" aria-label="Site header">

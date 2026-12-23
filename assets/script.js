@@ -1,4 +1,4 @@
-import * as THREE from "./vendor/three.module.js";
+﻿import * as THREE from "./vendor/three.module.js";
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -20,7 +20,24 @@ try {
   const simulation = new THREE.Group();
   scene.add(simulation);
 
-  const textureLoader = new THREE.TextureLoader();
+  const loadingManager = new THREE.LoadingManager();
+  loadingManager.onProgress = (url, itemsLoaded, itemsTotal) => {
+    const progress = (itemsLoaded / itemsTotal) * 100;
+    const bar = document.getElementById("preloader-bar");
+    const status = document.getElementById("preloader-status");
+    if (bar) bar.style.width = `${progress}%`;
+    if (status) status.textContent = `Initializing launch sequence... ${Math.round(progress)}%`;
+  };
+  loadingManager.onLoad = () => {
+    const preloader = document.getElementById("preloader");
+    if (preloader) {
+      preloader.classList.add("hidden");
+      setTimeout(() => preloader.remove(), 800);
+    }
+  
+  };
+
+  const textureLoader = new THREE.TextureLoader(loadingManager);
   const earthDay = textureLoader.load("assets/textures/earth-day.jpg");
   const earthNormal = textureLoader.load("assets/textures/earth-normal.jpg");
   const earthSpecular = textureLoader.load("assets/textures/earth-specular.jpg");
@@ -305,8 +322,8 @@ try {
 
   resize();
   new ResizeObserver(resize).observe(visual);
-  visual.classList.add("webgl-ready");
   animate();
 } catch (error) {
   console.warn("3D Earth-Moon scene unavailable; using fallback artwork.", error);
 }
+
