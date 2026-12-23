@@ -78,15 +78,15 @@ try {
   const ephemerisDateElement = document.getElementById("ephemeris-date");
   const astronomy = window.Astronomy;
   const simulationStartDate = new Date();
-  const simulationDaysPerSecond = 1;
+  void simulationStartDate;
 
   function getGeocentricVector(bodyName, date) {
     const vector = astronomy.GeoVector(astronomy.Body[bodyName], date, true);
     return new THREE.Vector3(vector.x, vector.z, vector.y);
   }
 
-  function getSimulationDate(elapsedSeconds) {
-    return new Date(simulationStartDate.getTime() + elapsedSeconds * simulationDaysPerSecond * 86400000);
+  function getSimulationDate() {
+    return new Date(Date.now());
   }
 
   const planetData = [
@@ -197,7 +197,10 @@ try {
     const elapsed = clock.getElapsedTime();
     const simulationDate = getSimulationDate(elapsed);
 
-    earth.rotation.y = (simulationDate.getTime() / 86400000) * Math.PI * 2;
+    const unixMilliseconds = simulationDate.getTime();
+    const unixDays = unixMilliseconds / 86400000;
+    const siderealRotations = unixDays * (86400 / 86164.0905);
+    earth.rotation.y = (siderealRotations * Math.PI * 2) + THREE.MathUtils.degToRad(102.5);
     clouds.rotation.y = earth.rotation.y * 1.012;
 
     const moonVector = getGeocentricVector("Moon", simulationDate);
@@ -215,7 +218,7 @@ try {
     sunlight.position.copy(sun.position).normalize().multiplyScalar(12);
 
     if (ephemerisDateElement) {
-      ephemerisDateElement.textContent = `${simulationDate.toISOString().replace("T", " ").slice(0, 16)} UTC`;
+      ephemerisDateElement.textContent = `${simulationDate.toISOString().replace("T", " ").slice(0, 16)} UTC · REAL-TIME`;
     }
 
     simulation.rotation.y += (pointerX - simulation.rotation.y) * 0.018;
