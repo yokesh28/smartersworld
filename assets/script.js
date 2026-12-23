@@ -68,7 +68,7 @@ try {
       depthWrite: false,
       uniforms: {},
       vertexShader: "varying vec3 vNormal; void main(){ vNormal=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-      fragmentShader: "varying vec3 vNormal; void main(){ float rim=pow(1.0-max(dot(vNormal,vec3(0.0,0.0,1.0)),0.0),3.0); gl_FragColor=vec4(0.20,0.58,1.0,rim*0.72); }"
+      fragmentShader: "varying vec3 vNormal; void main(){ float rim=pow(1.0-max(dot(vNormal,vec3(0.0,0.0,1.0)),0.0),2.2); gl_FragColor=vec4(0.28,0.68,1.0,rim*0.82); }"
     })
   );
   earthSystem.add(atmosphere);
@@ -171,12 +171,13 @@ try {
   const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.018, sizeAttenuation: true, transparent: true, opacity: 0.82 }));
   scene.add(stars);
 
-  const sunlight = new THREE.DirectionalLight(0xfff4d6, 5.2);
+  const sunlight = new THREE.DirectionalLight(0xfff4d6, 7.5);
   sunlight.position.set(-5, 3, 5);
   scene.add(sunlight);
+  scene.add(sunlight.target);
   const earthFill = new THREE.HemisphereLight(0x91c8ff, 0x08111d, 0.72);
   scene.add(earthFill);
-  scene.add(new THREE.AmbientLight(0x4b6680, 0.30));
+  scene.add(new THREE.AmbientLight(0x4b6680, 0.22));
 
   let pointerX = 0;
   let pointerY = 0;
@@ -220,8 +221,10 @@ try {
     });
 
     const sunVector = getGeocentricVector("Sun", simulationDate);
-    sun.position.copy(sunVector.clone().normalize().multiplyScalar(sunDisplayDistance));
-    sunlight.position.copy(sun.position).normalize().multiplyScalar(12);
+    const sunDirection = sunVector.clone().normalize();
+    sun.position.copy(sunDirection.clone().multiplyScalar(sunDisplayDistance));
+    sunlight.position.copy(sunDirection.clone().multiplyScalar(12));
+    sunlight.target.position.set(0, 0, 0);
 
     if (ephemerisDateElement) {
       ephemerisDateElement.textContent = `${simulationDate.toISOString().replace("T", " ").slice(0, 16)} UTC · REAL-TIME`;
