@@ -1,70 +1,650 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111611">
-  <meta name="description" content="SmartersWorld is preparing to launch.">
-  <title>SmartersWorld — Coming Soon</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time 3D Solar System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #000; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: relative; }
+        .ui-layer {
+            position: absolute;
+            pointer-events: none;
+            top: 0; left: 0; right: 0; bottom: 0;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(10, 15, 20, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            border-radius: 10px;
+            color: white;
+            font-size: 12px;
+            pointer-events: auto;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        .control-item {
+            margin: 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+            accent-color: #4fc3f7;
+        }
+        label { min-width: 65px; color: #b3e5fc; font-size: 11px; }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #4fc3f7;
+        }
+        #fullscreen-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 15, 20, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(79, 195, 247, 0.3);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            pointer-events: auto;
+            transition: all 0.2s ease;
+        }
+        #fullscreen-btn:hover {
+            background: rgba(79, 195, 247, 0.2);
+        }
+        .fullscreen-indicator {
+            position: absolute;
+            top: 20px;
+            right: 60px;
+            background: rgba(10, 15, 20, 0.85);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 10px;
+            color: #b3e5fc;
+            pointer-events: none;
+        }
+    </style>
 </head>
 <body>
-  <!-- Preloader overlay -->
-  <div class="preloader" role="status" aria-label="Loading SmartersWorld">
-    <div class="preloader-background"></div>
-    <div class="preloader-content">
-      <div class="loading-spinner">
-        <div class="orbit-track">
-          <div class="orbit"><i></i></div>
-          <div class="orbit"><i></i></div>
-          <div class="orbit"><i></i></div>
+    <div id="canvas-container"></div>
+
+    <div class="ui-layer">
+        <button id="fullscreen-btn">⛶ Fullscreen</button>
+        <div id="fullscreen-status" style="display:none;">
+            <span class="fullscreen-indicator">📺 Fullscreen Mode</span>
         </div>
-        <div class="planet-loader"></div>
-      </div>
-      <p class="loading-text">Initializing<span class="glow">...</span></p>
-    </div>
-    <div class="preloader-progress">
-      <div class="progress-bar"></div>
-    </div>
-  </div>
 
-  <main class="page-shell">
-    <div class="visual" aria-label="Full-page Earth-Moon 3D simulation">
-      <canvas id="space-canvas"></canvas>
-      <div class="scene-fallback" aria-hidden="true"><div class="planet"></div></div>
-    </div>
-
-    <header class="topbar" aria-label="Site header">
-      <a class="brand" href="#" aria-label="SmartersWorld home">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>SMartersWorld</span>
-      </a>
-      <span class="status"><i aria-hidden="true"></i> Building</span>
-    </header>
-
-    <section class="construction-overlay" aria-labelledby="construction-title">
-      <p class="eyebrow"><span>01</span> The next frontier is loading</p>
-      <h1 id="construction-title">Under<br><em>construction.</em></h1>
-      <a class="notify-link" href="mailto:hello@smartersworld.com">
-        <span>Get in touch</span>
-        <span class="arrow" aria-hidden="true">↗</span>
-      </a>
-    </section>
-
-    <div class="scene-ui" aria-hidden="true">
-      <p>Geocentric sky <span id="ephemeris-date">2026-12-23 UTC</span></p>
-      <p>Orbital scale compressed <i></i></p>
+        <div id="controls">
+            <div class="control-item">
+                <input type="range" id="speed-control" min="0" max="20" step="0.1" value="1">
+                <label for="speed-control">Speed</label>
+            </div>
+            <div class="control-item checkbox-label">
+                <input type="checkbox" id="show-orbits" checked>
+                <label for="show-orbits">Orbit Lines</label>
+            </div>
+            <div class="control-item checkbox-label">
+                <input type="checkbox" id="auto-rotate" checked>
+                <label for="auto-rotate">Auto Rotate</label>
+            </div>
+            <div class="control-item checkbox-label">
+                <input type="checkbox" id="show-grid">
+                <label for="show-grid">Grid</label>
+            </div>
+        </div>
     </div>
 
-    <footer>
-      <p>© <span id="year"></span> SmartersWorld</p>
-      <p>Launch sequence <span class="progress"><i></i></span></p>
-    </footer>
-  </main>
-  <script src="assets/vendor/astronomy.browser.js"></script>
-  <script type="module" src="assets/script.js"></script>
+    <script src="https://unpkg.com/three@0.169.0/build/three.module.js"></script>
+    <script src="https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js"></script>
+
+    <script type="module">
+        import { OrbitControls } from 'https://unpkg.com/three@0.169.0/examples/jsm/controls/OrbitControls.js';
+
+        const CONFIG = {
+            earthRadius: 3.5,
+            sunRadius: 12,
+            orbitSpeed: 0.0008,
+            earthRotationSpeed: 0.15,
+            shadowMapSize: 2048,
+            colors: {
+                space: '#05070a',
+                sunSurface: '#ffaa44',
+                stars: '#ffffff',
+                earthOcean: '#1a3a4a',
+                earthLand: '#2d5c3e',
+                atmosphere: 'rgba(80, 120, 160, 0.2)'
+            }
+        };
+
+        const PLANETS = {
+            sun: { radius: 12, color: '#ffaa44', emissive: true },
+            mercury: { radius: 0.38, distance: 15, speed: 4.7, color: '#b5b5b5' },
+            venus: { radius: 0.95, distance: 22, speed: 3.5, color: '#e6c87a' },
+            earth: { radius: 1, distance: 32, speed: 2.9, color: '#2d5c3e', hasMoon: true },
+            mars: { radius: 0.53, distance: 40, speed: 2.4, color: '#c1440e' },
+            jupiter: { radius: 3.5, distance: 65, speed: 1.3, color: '#d8a072' },
+            saturn: { radius: 2.8, distance: 90, speed: 0.9, color: '#eadfcb' }
+        };
+
+        // Clean, modern UI
+        function createUI() {
+            document.getElementById('controls').innerHTML = `
+                <div class="control-item">
+                    <input type="range" id="speed-control" min="0" max="20" step="0.1" value="1">
+                    <label for="speed-control">Speed</label>
+                </div>
+                <div class="control-item checkbox-label">
+                    <input type="checkbox" id="show-orbits" checked>
+                    <label for="show-orbits">Orbit Lines</label>
+                </div>
+                <div class="control-item checkbox-label">
+                    <input type="checkbox" id="auto-rotate" checked>
+                    <label for="auto-rotate">Auto Rotate</label>
+                </div>
+            `;
+        }
+
+        function createStarField(count = 18000) {
+            const geometry = new THREE.BufferGeometry();
+            const positions = [];
+            const colors = [];
+            
+            for (let i = 0; i < count; i++) {
+                const r = 50 + Math.pow(Math.random(), 0.6) * 1400;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const positionsArr = [
+                    r * Math.sin(phi) * Math.cos(theta),
+                    r * Math.cos(phi) * 0.75,
+                    r * Math.sin(phi) * Math.sin(theta)
+                ];
+                
+                const edgeFactor = (600 - r) / 600;
+                const baseColor = new THREE.Color(CONFIG.colors.stars);
+                const mixedColor = baseColor.clone().addScalar(-0.1).multiplyScalar(1 - edgeFactor * 0.4);
+                colors.push(mixedColor.r, mixedColor.g, mixedColor.b);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            
+            const material = new THREE.PointsMaterial({
+                size: 1.0,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.95
+            });
+            
+            return new THREE.Points(geometry, material);
+        }
+
+        function createSun() {
+            const sunGroup = new THREE.Group();
+            
+            // Main sun
+            const sunGeometry = new THREE.SphereGeometry(CONFIG.sunRadius, 64, 64);
+            const sunMaterial = new THREE.MeshBasicMaterial({
+                color: CONFIG.colors.sunSurface,
+                transparent: true,
+                opacity: 1.0
+            });
+            const sunMesh = new THREE.Mesh(sunGeometry, sunMaterial);
+            sunGroup.add(sunMesh);
+            
+            // Corona glow (multiple layers)
+            const glowLayers = [];
+            for (let i = 0; i < 5; i++) {
+                const radius = CONFIG.sunRadius + 1 + i * 0.8;
+                const geometry = new THREE.SphereGeometry(radius, 32, 32);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0xffaa44,
+                    transparent: true,
+                    opacity: 0.08 - i * 0.01,
+                    blending: THREE.AdditiveBlending,
+                    side: THREE.BackSide
+                });
+                glowLayers.push(new THREE.Mesh(geometry, material));
+            }
+            glowLayers.forEach(layer => sunGroup.add(layer));
+            
+            return sunGroup;
+        }
+
+        function createEarth() {
+            const earthGroup = new THREE.Group();
+            
+            // Main Earth body
+            const earthGeometry = new THREE.SphereGeometry(CONFIG.earthRadius, 64, 64);
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Base ocean
+            ctx.fillStyle = CONFIG.colors.earthOcean;
+            ctx.fillRect(0, 0, 1024, 512);
+            
+            // Add continent-like features using noise patterns
+            for (let i = 0; i < 180; i++) {
+                const x = Math.random() * 1024;
+                const y = Math.random() * 512;
+                const radius = 40 + Math.random() * 140;
+                const noise = (Math.random() - 0.5) * 0.25;
+                
+                const gradient = ctx.createRadialGradient(
+                    x, y, radius * 0.6,
+                    x, y, radius
+                );
+                gradient.addColorStop(0, `rgba(${90 + noise * 60}, ${140 + noise * 50}, ${100 + noise * 50}, 0.25)`);
+                gradient.addColorStop(1, 'rgba(45, 92, 62, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(
+                    Math.max(0, x - radius),
+                    Math.max(0, y - radius),
+                    Math.min(1024, x + radius),
+                    Math.min(512, y + radius)
+                );
+            }
+            
+            // Add detailed land features
+            for (let i = 0; i < 1000; i++) {
+                const x = Math.random() * 1024;
+                const y = Math.random() * 512;
+                const size = 2 + Math.random() * 10;
+                ctx.fillStyle = `rgba(${70 + Math.random() * 35}, ${100 + Math.random() * 30}, ${80 + Math.random() * 25}, ${0.15 + Math.random() * 0.1})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const earthTexture = new THREE.CanvasTexture(canvas);
+            
+            const earthMaterial = new THREE.MeshPhongMaterial({
+                map: earthTexture,
+                bumpMap: earthTexture,
+                bumpScale: 0.25,
+                specular: new THREE.Color(0x1a2a3a),
+                shininess: 18,
+                side: THREE.DoubleSide
+            });
+            
+            const earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
+            earthGroup.add(earthMesh);
+            
+            // Cloud layer
+            function createClouds() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                for (let i = 0; i < 700; i++) {
+                    const x = Math.random() * 1024;
+                    const y = Math.random() * 512;
+                    const radius = 3 + Math.random() * 18;
+                    for (let j = 0; j < 2; j++) {
+                        ctx.fillStyle = `rgba(255, 255, 255, ${0.08 - j * 0.03})`;
+                        ctx.beginPath();
+                        ctx.arc(
+                            x + (Math.random() - 0.5) * radius,
+                            y + (Math.random() - 0.5) * radius,
+                            radius, 0, Math.PI * 2
+                        );
+                        ctx.fill();
+                    }
+                }
+                
+                return new THREE.Mesh(
+                    new THREE.SphereGeometry(CONFIG.earthRadius * 1.018, 64, 64),
+                    new THREE.MeshPhongMaterial({
+                        map: new THREE.CanvasTexture(canvas),
+                        transparent: true,
+                        opacity: 0.32,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+            }
+            
+            const clouds = createClouds();
+            earthGroup.add(clouds);
+            
+            // Atmosphere glow
+            function createAtmosphere() {
+                return [];
+            }
+            
+            // City markers (minimal)
+            function createCityMarkers() {
+                const cities = [
+                    { lat: 40.7128, lon: -74.0060, name: 'NY' },
+                    { lat: 35.6762, lon: 139.6503, name: 'TKY' },
+                    { lat: 48.8566, lon: 2.3522, name: 'PAR' }
+                ];
+                
+                const sprites = [];
+                cities.forEach(city => {
+                    const cosLat = Math.cos(city.lat * Math.PI / 180);
+                    const sinLat = Math.sin(city.lat * Math.PI / 180);
+                    const cosLon = Math.cos(city.lon * Math.PI / 180);
+                    const sinLon = Math.sin(city.lon * Math.PI / 180);
+                    
+                    const x = CONFIG.earthRadius + CONFIG.earthRadius * 0.1 * cosLat * cosLon;
+                    const y = CONFIG.earthRadius + CONFIG.earthRadius * 0.1 * sinLat;
+                    const z = CONFIG.earthRadius + CONFIG.earthRadius * 0.1 * cosLat * sinLon;
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 48;
+                    canvas.height = 24;
+                    const ctx = canvas.getContext('2d');
+                    ctx.font = 'bold 12px Arial';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(city.name, 24, 16);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    const spriteMaterial = new THREE.SpriteMaterial({
+                        map: texture,
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.7
+                    });
+                    
+                    const sprite = new THREE.Sprite(spriteMaterial);
+                    sprite.position.set(x, y, z);
+                    sprite.scale.set(0.01, 0.01, 1);
+                    sprites.push(sprite);
+                });
+                
+                return sprites;
+            }
+            
+            const cityMarkers = createCityMarkers();
+            cityMarkers.forEach(marker => earthGroup.add(marker));
+            
+            return { earthMesh, clouds, cityMarkers };
+        }
+
+        function createMoon() {
+            const moonGeometry = new THREE.SphereGeometry(CONFIG.earthRadius * 0.27, 32, 32);
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            const gradient = ctx.createRadialGradient(128, 128, 30, 256, 256, 256);
+            gradient.addColorStop(0, '#7a7d7e');
+            gradient.addColorStop(0.7, '#5a5d5e');
+            gradient.addColorStop(1, '#3f4243');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            for (let i = 0; i < 180; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * 512, Math.random() * 512, 1.5 + Math.random() * 7, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${70 + Math.random() * 40}, ${70 + Math.random() * 40}, ${70 + Math.random() * 40}, ${0.25 + Math.random() * 0.5})`;
+                ctx.fill();
+            }
+            
+            const moonTexture = new THREE.CanvasTexture(canvas);
+            const moonMaterial = new THREE.MeshPhongMaterial({
+                map: moonTexture,
+                bumpMap: moonTexture,
+                bumpScale: 0.18,
+                specular: new THREE.Color(0x1a1a1a),
+                shininess: 4
+            });
+            
+            return new THREE.Mesh(new THREE.SphereGeometry(CONFIG.earthRadius * 0.27, 32, 32), moonMaterial);
+        }
+
+        function createOrbitalPaths() {
+            const paths = [];
+            
+            Object.entries(PLANETS).forEach(([name, data]) => {
+                if (name === 'sun') return;
+                
+                const points = [];
+                const segments = 96;
+                
+                for (let i = 0; i <= segments; i++) {
+                    const angle = (i / segments) * Math.PI * 2;
+                    points.push(Math.cos(angle) * data.distance, -25, Math.sin(angle) * data.distance);
+                }
+                
+                const pathGeometry = new THREE.BufferGeometry();
+                pathGeometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+                const material = new THREE.LineBasicMaterial({
+                    color: 'rgba(100, 150, 200, 0.25)',
+                    transparent: true,
+                    opacity: 0.6
+                });
+                
+                paths.push(new THREE.Line(pathGeometry, material));
+            });
+            
+            return paths;
+        }
+
+        function createSunlightEffects() {
+            // Create shadow receiving geometry for planets
+            const shadowGroups = [];
+            
+            Object.entries(PLANETS).forEach(([name, data]) => {
+                if (name === 'sun') return;
+                
+                const geometry = new THREE.SphereGeometry(data.radius * 0.15, 32, 32);
+                const material = new THREE.MeshBasicMaterial({
+                    color: 0x000000,
+                    transparent: true,
+                    opacity: 0
+                });
+                const shadowMesh = new THREE.Mesh(geometry, material);
+                shadowGroups.push({ mesh: shadowMesh, name: name });
+            });
+            
+            return shadowGroups;
+        }
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+            
+            // Scene
+            const scene = new THREE.Scene();
+            
+            // Camera
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 20000);
+            camera.position.set(-60, -80, 140);
+            
+            // Renderer with shadow support
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                powerPreference: 'high-performance',
+                preserveDrawingBuffer: false
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            container.appendChild(renderer.domElement);
+            
+            // Controls
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = CONFIG.earthRadius + 15;
+            controls.maxDistance = 500;
+            controls.enablePan = false;
+            
+            // Create objects
+            const starField = createStarField();
+            const sunGroup = createSun();
+            const { earthMesh, clouds, cityMarkers } = createEarth();
+            const moon = createMoon();
+            const orbitalPaths = createOrbitalPaths();
+            
+            // Scene objects
+            scene.add(starField);
+            scene.add(sunGroup);
+            scene.add(earthMesh);
+            scene.add(clouds);
+            cityMarkers.forEach(marker => scene.add(marker));
+            scene.add(moon);
+            orbitalPaths.forEach(path => scene.add(path));
+            
+            // Lighting with shadows
+            const ambientLight = new THREE.AmbientLight(0x1a2a3a, 0.8);
+            scene.add(ambientLight);
+            
+            const sunLight = new THREE.DirectionalLight(0xffffff, 4.5);
+            sunLight.position.set(-120, -20, -80);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = CONFIG.shadowMapSize;
+            sunLight.shadow.mapSize.height = CONFIG.shadowMapSize;
+            sunLight.shadow.camera.near = 10;
+            sunLight.shadow.camera.far = 800;
+            sunLight.shadow.camera.left = -250;
+            sunLight.shadow.camera.right = 250;
+            sunLight.shadow.camera.top = 250;
+            sunLight.shadow.camera.bottom = -250;
+            sunLight.shadow.bias = -0.001;
+            sunLight.shadow.radius = 2;
+            scene.add(sunLight);
+            
+            // Sun glow light
+            const sunGlowLight = new THREE.PointLight(0xffaa44, 3, 400);
+            sunGlowLight.position.copy(sunGroup.position);
+            scene.add(sunGlowLight);
+            
+            // Ambient color gradient based on time
+            function updateAmbientLight() {
+                const now = new Date();
+                const hours = now.getHours() + now.getMinutes() / 60;
+                const dayFactor = (hours % 24) / 24;
+                
+                // Simulate Earth around sun - position sun light
+                const earthAngle = Date.now() * CONFIG.orbitalSpeed;
+                const sunPosition = {
+                    x: Math.cos(earthAngle + Math.PI) * 350,
+                    y: -20,
+                    z: Math.sin(earthAngle + Math.PI)
+                };
+                
+                sunLight.position.set(sunPosition.x, sunPosition.y, sunPosition.z);
+                sunGlowLight.position.copy(sunLight.position);
+            }
+            
+            // Initial update
+            updateAmbientLight();
+            
+            // UI
+            createUI();
+            
+            // Fullscreen handling
+            document.getElementById('fullscreen-btn').addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().then(() => {
+                        document.getElementById('fullscreen-status').style.display = 'block';
+                    }).catch(err => console.log('Fullscreen error:', err));
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                        document.getElementById('fullscreen-status').style.display = 'none';
+                    }
+                }
+            });
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            
+            // Controls
+            const speedMultiplier = { value: 1 };
+            document.getElementById('speed-control').addEventListener('input', (e) => {
+                speedMultiplier.value = parseFloat(e.target.value);
+            });
+            
+            document.getElementById('show-orbits').addEventListener('change', (e) => {
+                orbitalPaths.forEach(path => path.visible = e.target.checked);
+                sunGroup.visible = e.target.checked;
+            });
+            
+            document.getElementById('auto-rotate').addEventListener('change', (e) => {
+                CONFIG.autoRotate = e.target.checked;
+            });
+            
+            document.getElementById('show-grid').addEventListener('change', (e) => {
+                const grid = new THREE.GridHelper(600, 60, 0x4fc3f7, 0x1a2a3a);
+                grid.position.y = -25;
+                scene.add(grid);
+            });
+            
+            // Animation
+            let lastTime = performance.now();
+            
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                const time = performance.now();
+                const delta = Math.min((time - lastTime) / 1000, 0.1);
+                lastTime = time;
+                
+                // Earth rotation
+                if (CONFIG.autoRotate) {
+                    earthMesh.rotation.y += CONFIG.earthRotationSpeed * delta * speedMultiplier.value;
+                    clouds.rotation.y += (CONFIG.earthRotationSpeed + 0.02) * delta * speedMultiplier.value;
+                }
+                
+                // Sun pulsation
+                const pulse = Math.sin(time * 0.003) * 0.04;
+                sunGroup.scale.setScalar(1 + pulse);
+                sunLight.intensity = 4.5 + pulse * 0.4;
+                sunGlowLight.intensity = 3 + pulse * 0.3;
+                
+                // Earth orbit
+                const earthAngle = time * CONFIG.orbitalSpeed * speedMultiplier.value;
+                earthMesh.position.x = Math.cos(earthAngle) * 320;
+                earthMesh.position.z = Math.sin(earthAngle);
+                
+                // Moon orbit
+                moon.position.x = Math.cos(earthAngle + Math.PI/2) * 5;
+                moon.position.z = Math.sin(earthAngle + Math.PI/2) * 5;
+                moon.rotation.y += delta * 0.06 * speedMultiplier.value;
+                
+                // Update sun position for shadows
+                updateAmbientLight();
+                
+                // Controls
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            window.scene = scene;
+        }
+        
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
 </body>
 </html>
