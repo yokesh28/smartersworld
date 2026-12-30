@@ -147,7 +147,7 @@ function fatal(msg){ errBox.style.display='flex'; errBox.textContent = msg; }
 if (!window.THREE || !window.Astronomy){ fatal('Failed to load local libraries from assets/vendor/. Serve the folder over HTTP (npm start) and reload.'); return; }
 
 var DEG = Math.PI/180;
-var AU = 110;                 // scene units per astronomical unit
+var AU = 160;                 // scene units per astronomical unit
 var MOON_EXAG = 22;           // moon distance exaggeration (directions/phases stay exact)
 var J2000 = 2451545.0;
 
@@ -236,7 +236,7 @@ scene.add(starGroup);
 
 /* ============================== the Sun ============================== */
 var sunMat = new THREE.MeshBasicMaterial({color:0xffe9c4});
-var sunMesh = new THREE.Mesh(new THREE.SphereGeometry(24, 64, 32), sunMat);
+var sunMesh = new THREE.Mesh(new THREE.SphereGeometry(16, 64, 32), sunMat);
 scene.add(sunMesh);
 texLoader.load('assets/textures/sun.jpg', function(t){
   t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
@@ -257,8 +257,8 @@ function glowSprite(size, inner, outer){
   spr.scale.set(size,size,1);
   return spr;
 }
-var sunGlow = glowSprite(150,'rgba(255,244,214,0.95)','rgba(255,170,60,0.35)');
-var sunGlow2 = glowSprite(520,'rgba(255,220,160,0.28)','rgba(255,140,40,0.10)');
+var sunGlow = glowSprite(44,'rgba(255,244,214,0.9)','rgba(255,170,60,0.30)');
+var sunGlow2 = glowSprite(92,'rgba(255,220,160,0.18)','rgba(255,140,40,0.07)');
 scene.add(sunGlow); scene.add(sunGlow2);
 
 /* ============================== body definitions ============================== */
@@ -293,7 +293,7 @@ var BODIES = [
     facts:[['Diameter','49,244 km'],['Year','164.8 years'],['Day','16 h 6 m'],['Moons','16'],['Axial tilt','28.32°']]}
 ];
 
-var sunEntry = {key:'Sun', r:24, color:0xffe9c4, orbitColor:0xffcf9e,
+var sunEntry = {key:'Sun', r:16, color:0xffe9c4, orbitColor:0xffcf9e,
   facts:[['Type','G2V star'],['Diameter','1,392,700 km'],['Rotation','~25 days'],['Surface','5,505 °C'],['Age','4.6 bn years']]};
 
 /* build meshes */
