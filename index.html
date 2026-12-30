@@ -237,7 +237,7 @@ function starColorAt(col, i){
   else if (t < 0.62){ r=1.00; g=0.98; b=0.94; }   // white (F/G)
   else if (t < 0.86){ r=1.00; g=0.88; b=0.68; }   // yellow-orange (K)
   else { r=1.00; g=0.72; b=0.55; }                 // orange-red (M)
-  var m = 0.35 + Math.pow(Math.random(),1.6)*0.65;  // magnitude-weighted brightness
+  var m = 0.22 + Math.pow(Math.random(),2.2)*0.78;  // magnitude-weighted brightness
   col[i]=r*m; col[i+1]=g*m; col[i+2]=b*m;
 }
 function starCloud(N, size, opacity){
@@ -262,9 +262,11 @@ function starCloud(N, size, opacity){
     transparent:true, opacity:opacity, depthWrite:false, blending:THREE.AdditiveBlending
   })));
 }
-starCloud(14000, 2.2, 0.85); // faint field stars (dense)
-starCloud(1200, 4.2, 0.95);  // medium stars
-starCloud(220,  7.0, 1.0);   // bright stars
+// Realistic naked-eye density: the real sky shows ~9,000 stars total,
+// and most are faint. Only the bright ones should stand out.
+starCloud(2600, 1.6, 0.5);   // faint field — subtle, barely-there
+starCloud(320,  3.4, 0.9);   // medium — visible but not dominant
+starCloud(60,   6.0, 1.0);   // bright — the few that really pop
 
 // milky way panorama on the inside of a huge sphere
 var sky = new THREE.Mesh(
