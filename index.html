@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
 <title>Solar System — Live Orrery</title>
 <style>
   :root{
@@ -368,7 +369,7 @@ function buildOrbit(astroName, periodDays, colorHex){
   for (var i=0;i<N;i++){
     var t = now + (i/N)*periodDays*86400000;
     var v = Astronomy.HelioVector(astroName, new Date(t));
-    pts.push(eqToScene(v, 1));
+    pts.push(eqToScene(v));
   }
   var g = new THREE.BufferGeometry().setFromPoints(pts);
   var line = new THREE.LineLoop(g, new THREE.LineBasicMaterial({color:colorHex, transparent:true, opacity:0.28}));
@@ -548,7 +549,7 @@ function updateEphemeris(){
   BODIES.forEach(function(b){
     if (!b.astro) return;
     var v = Astronomy.HelioVector(b.astro, date);
-    b.group.position.copy(eqToScene(v, 1));
+    b.group.position.copy(eqToScene(v));
     // spin about own axis (absolute angle from ephemeris epoch)
     b.mesh.rotation.y = 2*Math.PI * (d / b.rot);
   });
@@ -670,6 +671,11 @@ function animate(now){
     controls.target.copy(p);
     prevFollowPos.copy(p);
   }
+
+  // keep the sun's corona at a constant angular size, like a real bright star
+  var dCam = camera.position.length();
+  sunGlow.scale.setScalar(Math.max(8, dCam*0.05));
+  sunGlow2.scale.setScalar(Math.max(20, dCam*0.13));
 
   controls.update();
   renderer.render(scene, camera);
