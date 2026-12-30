@@ -307,16 +307,15 @@ function starCloud(N, size, opacity){
     transparent:true, opacity:opacity, depthWrite:false, blending:THREE.AdditiveBlending
   })));
 }
-// Realistic naked-eye density: the real sky shows ~9,000 stars total,
-// and most are faint. Only the bright ones should stand out.
-starCloud(2600, 1.6, 0.5);   // faint field — subtle, barely-there
-starCloud(320,  3.4, 0.9);   // medium — visible but not dominant
-starCloud(60,   6.0, 1.0);   // bright — the few that really pop
+// Realistic naked-eye density: sparse, only bright stars stand out.
+starCloud(1200, 1.6, 0.4);   // faint field — very subtle background
+starCloud(180,  3.4, 0.85);  // medium — visible but not dominant
+starCloud(40,   6.0, 1.0);   // bright — the few that really pop
 
 // milky way panorama on the inside of a huge sphere
 var sky = new THREE.Mesh(
   new THREE.SphereGeometry(220000, 48, 24),
-  new THREE.MeshBasicMaterial({ map: colorTex('milkyway-night.jpg'), side:THREE.BackSide, depthWrite:false, color:0xbfc8d8 })
+  new THREE.MeshBasicMaterial({ map: colorTex('milkyway-night.jpg'), side:THREE.BackSide, depthWrite:false, color:0x8a9ab8 })
 );
 starGroup.add(sky);
 
@@ -552,12 +551,48 @@ BODIES.forEach(function(b){
   }
 
   if (b.earth){
-    // cloud layer (independent slow drift)
-    var cloudMat = new THREE.MeshLambertMaterial({color:0xffffff, transparent:true, opacity:0.92, depthWrite:false});
-    texLoader.load('assets/textures/earth-clouds.png', function(t){
-      cloudMat.alphaMap = t; cloudMat.needsUpdate = true;
+    // cloud layer — high-res texture with realistic lighting shader
+    var cloudMat = new THREE.ShaderMaterial({
+      uniforms: {
+        cloudMap: { value: null },
+        sunDir: sunDirUniform
+      },
+      transparent: true, depthWrite: false,
+      vertexShader: [
+        'uniform vec3 sunDir;',
+        'varying vec3 vN;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vUv = uv;',
+        '  vN = normalize(mat3(modelMatrix) * normal);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D cloudMap;',
+        'uniform vec3 sunDir;',
+        'varying vec3 vN;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vec4 c = texture2D(cloudMap, vUv);',
+        '  float alpha = c.a;',
+        '  if (alpha < 0.01) discard;',
+        '  float ndl = dot(normalize(vN), sunDir);',
+        '  // Day-side clouds: bright white, lit by sun. Night-side: very faint blue-grey.',
+        '  float dayFactor = smoothstep(-0.1, 0.3, ndl);',
+        '  vec3 dayColor = vec3(1.0, 1.0, 1.0) * (0.7 + 0.3 * dayFactor);',
+        '  vec3 nightColor = vec3(0.15, 0.18, 0.25) * 0.3;',
+        '  vec3 col = mix(nightColor, dayColor, dayFactor);',
+        '  gl_FragColor = vec4(col, alpha * (0.6 + 0.4 * dayFactor));',
+        '}'
+      ].join('\n')
     });
-    var clouds = new THREE.Mesh(new THREE.SphereGeometry(b.r*1.012, 64, 32), cloudMat);
+    texLoader.load('assets/textures/earth-clouds-4k.png', function(t){
+      t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+      cloudMat.uniforms.cloudMap.value = t;
+      cloudMat.needsUpdate = true;
+    });
+    var clouds = new THREE.Mesh(new THREE.SphereGeometry(b.r*1.012, 96, 48), cloudMat);
     group.add(clouds);
     b.clouds = clouds;
     earthGroup = group; earthRadius = b.r;
