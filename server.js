@@ -27,7 +27,14 @@ http.createServer((req, res) => {
   if (!file.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+    const ext = path.extname(file).toLowerCase();
+    // HTML must never be cached (so page updates show on reload);
+    // assets get a short 5-minute cache so edits propagate quickly too.
+    const cache = ext === '.html' ? 'no-cache, must-revalidate' : 'public, max-age=300';
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': cache
+    });
     res.end(data);
   });
 }).listen(PORT, () => console.log(`Solar System orrery → http://localhost:${PORT}`));

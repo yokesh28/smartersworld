@@ -24,7 +24,10 @@ A real-time 3D visualization of the solar system that places every planet at its
 - Click any planet (or its label / side chip) to fly to it and follow it
 - Orbit paths, floating labels, live distance readouts (AU), Moon illumination %
 - Axial tilts, rotation periods, Saturn's rings with Cassini-style gaps,
-  Earth atmosphere rim + drifting cloud layer, 7000-star field + Milky Way skybox
+  Earth atmosphere rim + drifting cloud layer
+- 9,700-star field with realistic spectral colors + 4K real ESO Milky Way panorama
+- Labels + glow sprites for 30 famous bright stars (Sirius, Vega, Polaris, …)
+  at their true J2000 equatorial positions
 
 ## Run
 
@@ -40,3 +43,7 @@ vendored locally, so it works offline.
 - Three.js r128 (MIT) — vendored
 - Astronomy Engine 2.1 (MIT, Astronomy Engine JS by Astronomy.io author) — vendored
 - Textures: [Solar System Scope](https://www.solarsystemscope.com/textures/) — CC BY 4.0
+- Sky background: [ESO Milky Way panorama (eso0932a)](https://eso.org/public/images/eso0932a/) by S. Brunier — CC BY 4.0
+
+Note: the dev server sends `Cache-Control: no-cache` for HTML, so page updates
+always show on reload; if you still see an old version, do a hard reload (Ctrl+Shift+R).

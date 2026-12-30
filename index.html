@@ -100,6 +100,7 @@
 <div class="panel" id="title">
   <h1>SOLAR SYSTEM <span>· LIVE ORRERY</span></h1>
   <p>Planet positions computed from real ephemerides (VSOP87 via Astronomy&nbsp;Engine) for the current date &amp; time. Earth's rotation is locked to actual sidereal time — the day/night terminator falls on the real continents.</p>
+  <p style="font-size:9px;color:#5f7d94;margin-top:6px">Sky background: ESO / S. Brunier, CC BY 4.0 · Star positions: J2000</p>
 </div>
 
 <div class="panel" id="clock">
@@ -254,7 +255,10 @@ function starCloud(N, size, opacity){
   g.setAttribute('position', new THREE.BufferAttribute(pos,3));
   g.setAttribute('color', new THREE.BufferAttribute(col,3));
   starGroup.add(new THREE.Points(g, new THREE.PointsMaterial({
-    size:size, sizeAttenuation:false, vertexColors:true, map:dotTex,
+    // point size is in device pixels — scale by pixel ratio so stars look
+    // the same physical size on HiDPI/Retina screens
+    size: size * renderer.getPixelRatio(), sizeAttenuation:false,
+    vertexColors:true, map:dotTex,
     transparent:true, opacity:opacity, depthWrite:false, blending:THREE.AdditiveBlending
   })));
 }
@@ -264,7 +268,7 @@ starCloud(700,  5.5, 1.0);   // bright stars
 // milky way panorama on the inside of a huge sphere
 var sky = new THREE.Mesh(
   new THREE.SphereGeometry(220000, 48, 24),
-  new THREE.MeshBasicMaterial({ map: colorTex('milkyway.jpg'), side:THREE.BackSide, depthWrite:false })
+  new THREE.MeshBasicMaterial({ map: colorTex('milkyway-4k.jpg'), side:THREE.BackSide, depthWrite:false })
 );
 starGroup.add(sky);
 
