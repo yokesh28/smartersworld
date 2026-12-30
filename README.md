@@ -1,0 +1,42 @@
+# SmartersWorld — Solar System Live Orrery
+
+A real-time 3D visualization of the solar system that places every planet at its
+**true position for the current date and time**, and animates real motion.
+
+## What makes it accurate
+
+- **Real ephemerides** — planet positions come from the VSOP87-based
+  [Astronomy Engine](https:// astronomyengine.net) library (`assets/vendor/astronomy.browser.js`),
+  not hand-drawn circles. Mercury's eccentric orbit, Saturn's position, everything
+  matches the real sky for the chosen date.
+- **Real Earth rotation** — Earth's orientation is derived from Greenwich Apparent
+  Sidereal Time, so the day/night terminator falls on the actual continents and the
+  sub-solar longitude is exact (verified: ~0° at 12:00 UT, ~180° at 00:00 UT).
+- **Real Moon** — geocentric position from the library's lunar theory: correct phase,
+  correct tidal locking (distance exaggerated ×22 so it's visible; direction/phase exact).
+- **Real textures** — NASA-derived maps from
+  [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0):
+  Earth day/normal/specular/clouds, Moon, all planets, Saturn's rings, Milky Way panorama.
+
+## Features
+
+- Time travel: real-time, 1 min/s, 1 hr/s, 1 day/s, 1 week/s, or pick any date
+- Click any planet (or its label / side chip) to fly to it and follow it
+- Orbit paths, floating labels, live distance readouts (AU), Moon illumination %
+- Axial tilts, rotation periods, Saturn's rings with Cassini-style gaps,
+  Earth atmosphere rim + drifting cloud layer, 7000-star field + Milky Way skybox
+
+## Run
+
+```bash
+npm start        # → http://localhost:8080
+```
+
+Or push to GitHub and enable GitHub Pages — everything (libraries + textures) is
+vendored locally, so it works offline.
+
+## Credits
+
+- Three.js r128 (MIT) — vendored
+- Astronomy Engine 2.1 (MIT, Astronomy Engine JS by Astronomy.io author) — vendored
+- Textures: [Solar System Scope](https://www.solarsystemscope.com/textures/) — CC BY 4.0
