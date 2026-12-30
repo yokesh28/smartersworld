@@ -62,6 +62,26 @@
   #info td:last-child{text-align:right;font-variant-numeric:tabular-nums}
   #info .hint{font-size:10px;color:#5f7d94;margin-top:8px}
 
+  /* bottom-right credit tile */
+  #credit{bottom:14px;right:14px;padding:10px 16px;text-align:right;max-width:260px}
+  #credit .made{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5f7d94}
+  #credit a.name{display:inline-flex;align-items:center;gap:6px;margin-top:4px;
+    font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
+  #credit a.name:hover{color:#fff;text-decoration:underline}
+  #credit a.name svg{flex:0 0 auto}
+  #credit .role{font-size:10px;color:var(--dim);margin-top:3px}
+
+  /* top-center space-fact tile */
+  #facts{top:14px;left:50%;transform:translateX(-50%);padding:10px 16px;width:min(560px,44vw)}
+  #facts .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  #facts .head .made{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5f7d94}
+  #factSrc{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);text-decoration:none;white-space:nowrap}
+  #factSrc:hover{color:#fff;text-decoration:underline}
+  #factText{font-size:11.5px;line-height:1.55;color:var(--txt);margin-top:5px;animation:factfade .6s ease}
+  #facts .row{display:flex;justify-content:flex-end;margin-top:7px}
+  #factNext{font-size:10px;padding:3px 10px}
+  @keyframes factfade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
   /* floating labels */
   .bodylabel{position:absolute;transform:translate(-50%,-140%);font-size:11px;letter-spacing:.06em;
     color:#cfe3ff;text-shadow:0 0 6px rgba(0,0,0,.9);pointer-events:auto;cursor:pointer;
@@ -91,6 +111,11 @@
     #nav button{min-width:0}
     #info{display:none}
     #title{max-width:220px}
+    #credit{bottom:124px}
+    #facts{display:none}
+  }
+  @media (max-width:1000px) and (min-width:761px){
+    #facts{display:none}
   }
 </style>
 </head>
@@ -121,6 +146,24 @@
   <div class="hint">Drag to orbit · scroll to zoom · click a body to follow it</div>
 </aside>
 
+<div class="panel" id="credit">
+  <div class="made">Created &amp; maintained by</div>
+  <a class="name" id="creditLink" href="https://www.linkedin.com/in/yokesh28/" target="_blank" rel="noopener" title="Lokesh Ganesan (yokesh28) on LinkedIn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
+    Lokesh Ganesan
+  </a>
+  <div class="role">Software Engineer · Bengaluru, India</div>
+</div>
+
+<div class="panel" id="facts">
+  <div class="head">
+    <span class="made">Space fact · new on every load</span>
+    <a id="factSrc" href="#" target="_blank" rel="noopener"></a>
+  </div>
+  <div id="factText">Fetching a verified space fact…</div>
+  <div class="row"><button id="factNext" class="blue">↻ another fact</button></div>
+</div>
+
 <div class="panel" id="controls">
   <span class="lbl">Speed</span>
   <button class="spd blue on" data-speed="1">Real-time</button>
@@ -135,6 +178,8 @@
     <input type="checkbox" id="tglLabels" checked> Labels</label>
   <label style="font-size:11px;color:var(--dim);display:flex;gap:5px;align-items:center;cursor:pointer">
     <input type="checkbox" id="tglStars" checked> Stars</label>
+  <label style="font-size:11px;color:var(--dim);display:flex;gap:5px;align-items:center;cursor:pointer" title="Country borders on Earth">
+    <input type="checkbox" id="tglBorders" checked> Borders</label>
 </div>
 
 <div id="loader"><div class="t">LOADING UNIVERSE</div><div id="bar"><i></i></div></div>
@@ -333,6 +378,90 @@ FAMOUS_STARS.forEach(function(s){
   starLabelList.push({el:el, pos:pos});
 });
 
+/* ============================== Earth detail: night lights + country borders ============================== */
+var earthGroup = null, earthRadius = 3.4;
+var sunDirUniform = { value: new THREE.Vector3(1, 0, 0) };   // unit vector Earth → Sun, world space
+
+/* City lights on the night side.
+   A slightly larger transparent sphere whose shader samples NASA Black Marble and
+   fades it in exactly on the hemisphere facing away from the Sun (per-pixel,
+   using the true sub-solar direction, so the terminator is real). */
+function buildEarthNight(earthMat){
+  var nightTex = texLoader.load('assets/textures/earth-night-4k.jpg');
+  nightTex.encoding = THREE.sRGBEncoding; nightTex.anisotropy = maxAniso;
+  var nightMat = new THREE.ShaderMaterial({
+    uniforms: { nightMap: { value: nightTex }, sunDir: sunDirUniform },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: [
+      'uniform vec3 sunDir;',
+      'varying vec3 vN;',
+      'varying vec2 vUv;',
+      'void main(){',
+      '  vUv = uv;',
+      '  vN = normalize(mat3(modelMatrix) * normal);',   // world-space normal
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform sampler2D nightMap;',
+      'uniform vec3 sunDir;',
+      'varying vec3 vN;',
+      'varying vec2 vUv;',
+      'void main(){',
+      '  float ndl = dot(normalize(vN), sunDir);',        // <0 on the night side
+      '  float night = smoothstep(0.05, -0.25, ndl);',    // soft real terminator
+      '  vec3 lights = texture2D(nightMap, vUv).rgb;',
+      '  lights = pow(lights, vec3(1.15)) * vec3(1.0, 0.92, 0.78);',  // warm sodium-vapor tint
+      '  gl_FragColor = vec4(lights * night * 1.4, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  var nightMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius*1.001, 96, 48), nightMat);
+  earthGroup.add(nightMesh);
+  byKey.Earth.nightMesh = nightMesh;
+}
+
+/* Country borders as thin lines hugging the globe.
+   three.js r128 SphereGeometry maps longitude 0° (u=0.5, the texture's centre)
+   to scene point (+r, 0, 0), with +90°E at (0, 0, -r), north up (+Y).
+   We reproduce that mapping exactly:
+     lon=0,lat=0 → (+r,0,0);  lon=90E → (0,0,-r);  lon=-90 → (0,0,+r)
+   ⇒  x = r·cos(lat)·cos(lon),  z = -r·cos(lat)·sin(lon),  y = r·sin(lat)
+   The lines are parented to the Earth mesh, so they spin with the real rotation. */
+function buildCountryBorders(){
+  fetch('assets/countries.geojson').then(function(r){ return r.json(); }).then(function(fc){
+    var R = earthRadius * 1.0025;
+    var pos = [];
+    fc.features.forEach(function(f){
+      var g = f.geometry;
+      if (!g) return;
+      var polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+      polys.forEach(function(p){
+        p.forEach(function(ring){
+          for (var i = 0; i < ring.length - 1; i++){
+            var a = ring[i], b = ring[i+1];
+            // skip antimeridian-crossing segments (huge lon jumps) to avoid chords across the globe
+            if (Math.abs(a[0] - b[0]) > 180) continue;
+            var la1 = a[1]*DEG, lo1 = a[0]*DEG, la2 = b[1]*DEG, lo2 = b[0]*DEG;
+            pos.push(R*Math.cos(la1)*Math.cos(lo1), R*Math.sin(la1), -R*Math.cos(la1)*Math.sin(lo1));
+            pos.push(R*Math.cos(la2)*Math.cos(lo2), R*Math.sin(la2), -R*Math.cos(la2)*Math.sin(lo2));
+          }
+        });
+      });
+    });
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    var lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+      color: (window.__borderDebug === true) ? 0xff0000 : 0x9fd8ff,
+      transparent: true, opacity: (window.__borderDebug === true) ? 1.0 : 0.38, depthWrite: false
+    }));
+    // parent to the Earth mesh so borders rotate exactly with the planet
+    byKey.Earth.mesh.add(lines);
+    byKey.Earth.borders = lines;
+    byKey.Earth.borders.visible = document.getElementById('tglBorders').checked;
+  }).catch(function(){ /* borders are decorative — fail silently */ });
+}
+
 /* ============================== the Sun ============================== */
 var sunMat = new THREE.MeshBasicMaterial({color:0xffe9c4});
 var sunMesh = new THREE.Mesh(new THREE.SphereGeometry(16, 64, 32), sunMat);
@@ -369,7 +498,7 @@ var BODIES = [
   {key:'Venus', astro:'Venus', tex:'venus.jpg', r:3.2,  rot:-243.025, tilt:177.4, color:0xe0c18f,
     orbitColor:0xe6c78e, period:224.701,
     facts:[['Diameter','12,104 km'],['Year','224.7 days'],['Day','243 d (retrograde)'],['Moons','0'],['Axial tilt','177.4°']]},
-  {key:'Earth', astro:'Earth', tex:'earth-day.jpg', r:3.4, rot:0.99727, tilt:0, color:0x2a6f9e,
+  {key:'Earth', astro:'Earth', tex:'earth-day-4k.jpg', r:3.4, rot:0.99727, tilt:0, color:0x2a6f9e,
     orbitColor:0x6fa8dc, period:365.256, earth:true,
     facts:[['Diameter','12,742 km'],['Year','365.26 days'],['Day','23 h 56 m'],['Moons','1'],['Axial tilt','23.44°']]},
   {key:'Moon', astro:null, tex:'moon.jpg', r:0.95, rot:27.322, tilt:0, color:0x8c8c8c,
@@ -416,6 +545,8 @@ BODIES.forEach(function(b){
       if (b.key==='Earth'){
         texLoader.load('assets/textures/earth-normal.jpg', function(n){ mat.normalMap=n; mat.needsUpdate=true; });
         texLoader.load('assets/textures/earth-specular.jpg', function(s2){ mat.specularMap=s2; mat.specular.set(0x555555); mat.needsUpdate=true; });
+        buildEarthNight(mat);   // city lights on the night side
+        buildCountryBorders();  // country-level political boundaries
       }
     }, undefined, function(){ /* keep flat colour */ });
   }
@@ -429,6 +560,7 @@ BODIES.forEach(function(b){
     var clouds = new THREE.Mesh(new THREE.SphereGeometry(b.r*1.012, 64, 32), cloudMat);
     group.add(clouds);
     b.clouds = clouds;
+    earthGroup = group; earthRadius = b.r;
     // atmosphere rim
     var atmo = new THREE.Mesh(new THREE.SphereGeometry(b.r*1.05, 48, 24),
       new THREE.MeshBasicMaterial({color:0x4488ff, transparent:true, opacity:0.13,
@@ -562,6 +694,7 @@ document.querySelectorAll('.spd').forEach(function(btn){
 document.getElementById('tglOrbits').addEventListener('change', function(){ orbitGroup.visible = this.checked; byKey.Moon.orbitLine.visible = this.checked; });
 document.getElementById('tglLabels').addEventListener('change', function(){ labelsOn = this.checked; });
 document.getElementById('tglStars').addEventListener('change', function(){ starGroup.visible = this.checked; });
+document.getElementById('tglBorders').addEventListener('change', function(){ if (byKey.Earth.borders) byKey.Earth.borders.visible = this.checked; });
 document.addEventListener('keydown', function(e){
   if (e.code==='Space' && document.activeElement.tagName!=='INPUT'){ e.preventDefault(); btnPlay.click(); }
 });
@@ -660,6 +793,9 @@ function updateEphemeris(){
   var subsolar = norm180(raSun - gast);         // east longitude facing the Sun
   earthAlpha = Math.atan2(Ey, Ex) - subsolar*DEG;
   byKey.Earth.mesh.rotation.y = earthAlpha;
+  if (byKey.Earth.nightMesh) byKey.Earth.nightMesh.rotation.y = earthAlpha;
+  // world-space direction Earth → Sun, for the night-lights shader
+  sunDirUniform.value.set(-e.x, -e.y, -e.z).normalize();
   if (byKey.Earth.clouds) byKey.Earth.clouds.rotation.y = earthAlpha + d*0.05; // gentle cloud drift
 
   // Moon — true geocentric position ( exaggerated distance, exact direction )
@@ -798,6 +934,17 @@ window.addEventListener('resize', function(){
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+/* test hook: lets the verification harness place the camera and read scene state */
+window.__earthDebug = {
+  scene: scene, camera: camera, controls: controls, byKey: byKey,
+  setCam: function(px,py,pz, tx,ty,tz){
+    tween = null; followKey = null;
+    camera.position.set(px,py,pz);
+    controls.target.set(tx,ty,tz);
+    controls.update();
+  }
+};
+
 /* click on a 3D body to select it */
 var ray = new THREE.Raycaster();
 var mouse = new THREE.Vector2();
@@ -816,6 +963,129 @@ renderer.domElement.addEventListener('pointerup', function(ev){
     else for (var i=0;i<BODIES.length;i++) if (BODIES[i].mesh===obj){ selectBody(BODIES[i].key, true); break; }
   }
 });
+
+/* ============================== space-fact tile ==============================
+   Facts are pulled live from approved open sources on every page load:
+     1. Wikipedia REST "On This Day"  (space-related events for today's date)
+     2. NASA Astronomy Picture of the Day API (api.nasa.gov)
+     3. wheretheiss.at live ISS telemetry (different on every load)
+   plus a built-in pool of vetted, source-attributed facts as offline fallback,
+   so the tile always shows something true. One is picked at random per load. */
+(function(){
+  var elText = document.getElementById('factText');
+  var elSrc  = document.getElementById('factSrc');
+  var elBtn  = document.getElementById('factNext');
+  if (!elText) return;
+
+  /* Vetted fallback facts — each cross-checked against NASA/ESA records */
+  var FALLBACK = [
+    {t:'A day on Venus is longer than its year: Venus spins once on its axis in 243 Earth days, but completes an orbit of the Sun in just 225 Earth days — and it rotates backwards compared to most planets.', s:'NASA', u:'https://science.nasa.gov/venus/'},
+    {t:'The Sun contains 99.86% of all the mass in the Solar System. Every planet, moon, asteroid and comet combined makes up less than 0.15%.', s:'NASA', u:'https://science.nasa.gov/sun/'},
+    {t:'You always see the Sun as it was about 8 minutes and 20 seconds ago — that is how long light takes to cross the 150 million km to Earth.', s:'NASA', u:'https://science.nasa.gov/sun-facts/'},
+    {t:'The fastest known neutron stars (millisecond pulsars) spin more than 700 times per second — a star roughly the mass of the Sun squeezed into a city-sized ball.', s:'NASA / radio astronomy', u:'https://science.nasa.gov/universe/neutron-stars/'},
+    {t:'Saturn is the only planet whose average density (0.687 g/cm³) is lower than water’s — given a sufficiently large ocean, Saturn would float.', s:'NASA', u:'https://science.nasa.gov/saturn/'},
+    {t:'The Moon drifts about 3.8 cm farther from Earth each year. This is measured to millimetre precision by bouncing lasers off the retroreflectors the Apollo astronauts left on its surface.', s:'NASA lunar laser ranging', u:'https://science.nasa.gov/moon/'},
+    {t:'About 1.3 million Earths could fit inside the Sun by volume.', s:'NASA', u:'https://science.nasa.gov/sun-facts/'},
+    {t:'Mars hosts Olympus Mons, a volcano roughly 25 km high — nearly three times the height of Mount Everest and the tallest volcano in the Solar System.', s:'NASA / Mars Express', u:'https://science.nasa.gov/mars/'},
+    {t:'Voyager 1 and Voyager 2, launched in 1977, have both crossed into interstellar space (2012 and 2018) and are still transmitting data from beyond the heliosphere.', s:'NASA', u:'https://science.nasa.gov/mission/voyager/'},
+    {t:'Mercury, the closest planet to the Sun, has water ice frozen in craters at its poles that never see sunlight — confirmed by NASA’s MESSENGER spacecraft.', s:'NASA', u:'https://science.nasa.gov/mercury/'},
+    {t:'The Milky Way and Andromeda galaxies are approaching each other at about 110 km/s and are expected to merge in roughly 4.5 billion years.', s:'NASA / ESA Hubble', u:'https://science.nasa.gov/universe/galaxies/'},
+    {t:'Neptune was discovered in 1846 and completed its first full orbit since discovery in 2011 — one Neptunian year takes about 165 Earth years.', s:'NASA', u:'https://science.nasa.gov/neptune/'},
+    {t:'Apollo footprints will last for millions of years: with no atmosphere there is no wind or liquid water to erode them on the Moon.', s:'NASA', u:'https://science.nasa.gov/humans-in-space/artemis/'},
+    {t:'Jupiter’s Great Red Spot is a storm observed continuously since 1831 — and probably since the 1600s. It is wide enough to swallow the entire Earth.', s:'NASA', u:'https://science.nasa.gov/jupiter/'},
+    {t:'The Sun fuses about 600 million tons of hydrogen into helium every second, converting roughly 4 million tons of matter into energy each second (E = mc²).', s:'NASA', u:'https://science.nasa.gov/sun/'}
+  ];
+
+  var pool = [];
+  var lastIdx = -1;
+  var pending = 3;               // three network sources to settle
+  var settled = false;
+
+  function addFact(text, source, url){
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    pool.push({text: text, source: source, url: url || null});
+  }
+
+  function done(){
+    pending--;
+    if (pending <= 0 && !settled){ settled = true; showFact(); }
+  }
+
+  function fetchJSON(url, ms, headers){
+    return new Promise(function(res, rej){
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function(){ if (ctl) ctl.abort(); rej(new Error('timeout')); }, ms);
+      fetch(url, {headers: headers || {}, signal: ctl ? ctl.signal : undefined})
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function(j){ clearTimeout(timer); res(j); })
+        .catch(function(e){ clearTimeout(timer); rej(e); });
+    });
+  }
+
+  var SPACE_RE = /\b(space|spaceship|spacecraft|rocket|planet|planetary|moon|lunar|satellite|telescope|comet|asteroid|meteor|astronaut|cosmonaut|taikonaut|cosmos|cosmic|NASA|ESA|Roscosmos|orbit|orbital|Mars|Venus|Jupiter|Saturn|Mercury|Neptune|Uranus|Pluto|star|stellar|solar system|eclipse|nebula|galaxy|black hole|supernova|gravity|light[- ]year|International Space Station)\b/i;
+
+  function trimSentences(s, max){
+    s = String(s).replace(/\s+/g, ' ').trim();
+    if (s.length <= max) return s;
+    var cut = s.slice(0, max);
+    var stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+    return stop > max * 0.5 ? cut.slice(0, stop + 1) : cut.replace(/\s+\S*$/, '') + '…';
+  }
+
+  /* Source 1 — Wikipedia "On This Day": a random space-related event for today's date */
+  var now = new Date();
+  fetchJSON('https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/' + (now.getMonth() + 1) + '/' + now.getDate(), 7000, {'Api-User-Agent': 'smartersworld-orrery/1.0 (personal demo)'}).then(function(j){
+    var evs = (j && j.events ? j.events : []).filter(function(e){ return e && e.text && SPACE_RE.test(e.text); });
+    if (evs.length){
+      var e = evs[Math.floor(Math.random() * evs.length)];
+      var url = null;
+      if (e.pages && e.pages.length && e.pages[0].title) url = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(String(e.pages[0].title).replace(/ /g, '_'));
+      addFact(e.text, 'Wikipedia · On This Day', url);
+    }
+    done();
+  }).catch(done);
+
+  /* Source 2 — NASA Astronomy Picture of the Day (DEMO_KEY is rate-limited; fails silently) */
+  fetchJSON('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY', 7000).then(function(j){
+    if (j && j.title && j.explanation) addFact(trimSentences(j.explanation, 340), 'NASA · Astronomy Picture of the Day', 'https://apod.nasa.gov/apod/');
+    done();
+  }).catch(done);
+
+  /* Source 3 — live ISS telemetry: genuinely different on every load */
+  fetchJSON('https://api.wheretheiss.at/v1/satellites/25544', 7000).then(function(j){
+    if (j && typeof j.latitude === 'number' && typeof j.velocity === 'number'){
+      var ns = j.latitude >= 0 ? 'N' : 'S', ew = j.longitude >= 0 ? 'E' : 'W';
+      addFact('Right now the International Space Station is ' + Math.round(j.altitude).toLocaleString() + ' km above Earth, crossing ' +
+              Math.abs(j.latitude).toFixed(1) + '° ' + ns + ', ' + Math.abs(j.longitude).toFixed(1) + '° ' + ew +
+              ' at ' + Math.round(j.velocity).toLocaleString() + ' km/h (' + (j.velocity / 3600).toFixed(1) + ' km/s) — fast enough to circle our planet about every 90 minutes, watching ~16 sunrises a day.',
+              'wheretheiss.at · live TLE data', 'https://wheretheiss.at/w/ISS');
+    }
+    done();
+  }).catch(done);
+
+  /* Fallback pool is always available, so the tile is never empty */
+  FALLBACK.forEach(function(f){ addFact(f.t, f.s, f.u); });
+
+  /* Safety net: show something even if all three sources hang */
+  setTimeout(function(){ if (!settled){ settled = true; showFact(); } }, 8000);
+
+  function showFact(){
+    if (!pool.length){ elText.textContent = 'Space facts are unavailable right now.'; elSrc.textContent = ''; return; }
+    var idx;
+    if (pool.length === 1) idx = 0;
+    else { do { idx = Math.floor(Math.random() * pool.length); } while (idx === lastIdx); }
+    lastIdx = idx;
+    var f = pool[idx];
+    elText.textContent = f.text;
+    elSrc.textContent = f.source;
+    if (f.url) elSrc.setAttribute('href', f.url); else elSrc.removeAttribute('href');
+    /* restart the fade animation */
+    elText.style.animation = 'none'; void elText.offsetWidth; elText.style.animation = '';
+  }
+
+  elBtn.addEventListener('click', function(){ if (settled) showFact(); });
+})();
 
 })();
 </script>

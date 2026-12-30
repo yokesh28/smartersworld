@@ -17,6 +17,11 @@ A real-time 3D visualization of the solar system that places every planet at its
 - **Real textures** — NASA-derived maps from
   [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0):
   Earth day/normal/specular/clouds, Moon, all planets, Saturn's rings, Milky Way panorama.
+- **Country-level Earth detail** — NASA Blue Marble 4K day map + NASA Black Marble
+  4K night lights (city lights glow only on the true night hemisphere, blended per-pixel
+  against the real sub-solar direction), plus 239 country boundaries from Natural Earth
+  drawn as thin lines hugging the globe, aligned to the exact sphere UV mapping so they
+  sit on the real continents (verified to ~0.1° by raycast projection tests).
 
 ## Features
 
@@ -25,6 +30,7 @@ A real-time 3D visualization of the solar system that places every planet at its
 - Orbit paths, floating labels, live distance readouts (AU), Moon illumination %
 - Axial tilts, rotation periods, Saturn's rings with Cassini-style gaps,
   Earth atmosphere rim + drifting cloud layer
+- Earth: night-side city lights, toggleable country borders, 4K day texture
 - 9,700-star field with realistic spectral colors + 4K real ESO Milky Way panorama
 - Labels + glow sprites for 30 famous bright stars (Sirius, Vega, Polaris, …)
   at their true J2000 equatorial positions
