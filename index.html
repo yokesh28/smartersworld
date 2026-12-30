@@ -262,13 +262,14 @@ function starCloud(N, size, opacity){
     transparent:true, opacity:opacity, depthWrite:false, blending:THREE.AdditiveBlending
   })));
 }
-starCloud(9000, 2.6, 0.9);   // faint field stars
-starCloud(700,  5.5, 1.0);   // bright stars
+starCloud(14000, 2.2, 0.85); // faint field stars (dense)
+starCloud(1200, 4.2, 0.95);  // medium stars
+starCloud(220,  7.0, 1.0);   // bright stars
 
 // milky way panorama on the inside of a huge sphere
 var sky = new THREE.Mesh(
   new THREE.SphereGeometry(220000, 48, 24),
-  new THREE.MeshBasicMaterial({ map: colorTex('milkyway-4k.jpg'), side:THREE.BackSide, depthWrite:false })
+  new THREE.MeshBasicMaterial({ map: colorTex('milkyway-night.jpg'), side:THREE.BackSide, depthWrite:false, color:0xbfc8d8 })
 );
 starGroup.add(sky);
 
