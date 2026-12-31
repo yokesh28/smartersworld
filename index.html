@@ -62,8 +62,10 @@
   #info td:last-child{text-align:right;font-variant-numeric:tabular-nums}
   #info .hint{font-size:10px;color:#5f7d94;margin-top:8px}
 
-  /* bottom-right credit tile */
-  #credit{bottom:14px;right:14px;padding:10px 16px;text-align:right;max-width:260px}
+  /* bottom-right stacked tiles: space fact above credit */
+  #stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
+  #stack .panel{position:static}
+  #credit{padding:10px 16px;text-align:right;max-width:260px}
   #credit .made{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5f7d94}
   #credit a.name{display:inline-flex;align-items:center;gap:6px;margin-top:4px;
     font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
@@ -71,8 +73,8 @@
   #credit a.name svg{flex:0 0 auto}
   #credit .role{font-size:10px;color:var(--dim);margin-top:3px}
 
-  /* top-center space-fact tile */
-  #facts{top:14px;left:50%;transform:translateX(-50%);padding:10px 16px;width:min(560px,44vw)}
+  /* space-fact tile (stacked directly above the credit tile) */
+  #facts{padding:10px 16px;width:min(560px,44vw)}
   #facts .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
   #facts .head .made{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#5f7d94}
   #factSrc{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);text-decoration:none;white-space:nowrap}
@@ -111,7 +113,7 @@
     #nav button{min-width:0}
     #info{display:none}
     #title{max-width:220px}
-    #credit{bottom:124px}
+    #stack{bottom:124px}
     #facts{display:none}
   }
   @media (max-width:1000px) and (min-width:761px){
@@ -146,6 +148,16 @@
   <div class="hint">Drag to orbit · scroll to zoom · click a body to follow it</div>
 </aside>
 
+<div id="stack">
+<div class="panel" id="facts">
+  <div class="head">
+    <span class="made">Space fact · new on every load</span>
+    <a id="factSrc" href="#" target="_blank" rel="noopener"></a>
+  </div>
+  <div id="factText">Fetching a verified space fact…</div>
+  <div class="row"><button id="factNext" class="blue">↻ another fact</button></div>
+</div>
+
 <div class="panel" id="credit">
   <div class="made">Created &amp; maintained by</div>
   <a class="name" id="creditLink" href="https://www.linkedin.com/in/yokesh28/" target="_blank" rel="noopener" title="Lokesh Ganesan (yokesh28) on LinkedIn">
@@ -154,14 +166,6 @@
   </a>
   <div class="role">Software Engineer · Bengaluru, India</div>
 </div>
-
-<div class="panel" id="facts">
-  <div class="head">
-    <span class="made">Space fact · new on every load</span>
-    <a id="factSrc" href="#" target="_blank" rel="noopener"></a>
-  </div>
-  <div id="factText">Fetching a verified space fact…</div>
-  <div class="row"><button id="factNext" class="blue">↻ another fact</button></div>
 </div>
 
 <div class="panel" id="controls">
@@ -527,7 +531,7 @@ BODIES.forEach(function(b){
   tiltG.rotation.z = -(b.tilt||0)*DEG;
   group.add(tiltG);
 
-  var mat = new THREE.MeshPhongMaterial({color:b.color, shininess: b.earth?14:4, specular:0x222222});
+  var mat = new THREE.MeshPhongMaterial({color:b.color, shininess: b.earth?2:4, specular: b.earth?0x111111:0x222222});
   var mesh = new THREE.Mesh(new THREE.SphereGeometry(b.r, 64, 32), mat);
   tiltG.add(mesh);
 
@@ -538,7 +542,7 @@ BODIES.forEach(function(b){
       mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true;
       if (b.key==='Earth'){
         texLoader.load('assets/textures/earth-normal.jpg', function(n){ mat.normalMap=n; mat.needsUpdate=true; });
-        texLoader.load('assets/textures/earth-specular.jpg', function(s2){ mat.specularMap=s2; mat.specular.set(0x555555); mat.needsUpdate=true; });
+        texLoader.load('assets/textures/earth-specular.jpg', function(s2){ mat.specularMap=s2; mat.specular.set(0x222222); mat.needsUpdate=true; });
         buildEarthNight(mat);   // city lights on the night side
         buildCountryBorders();  // country-level political boundaries
       }
