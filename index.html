@@ -1667,6 +1667,7 @@ function renderMoonList(key){
     btn.addEventListener('click', function(ev){
       ev.stopPropagation();
       selectMoon(key, m.name);
+      flyToMoon(key, m.name);
     });
     wrap.appendChild(btn);
   });
