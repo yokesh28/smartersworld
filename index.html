@@ -917,7 +917,7 @@ issGroup.add(issMesh);
 issGroup.add(issGlow);
 
 // Live ISS data from Open Notify API
-var issData = {lat:0, lon:0, crew:[], number:0};
+var issData = {lat:null, lon:null, crew:[], number:0};
 var issTrailPositions = [];  // Store recent positions for trail
 var issTrailLine = null;
 
@@ -1176,7 +1176,7 @@ function updateEphemeris(){
   byKey.Moon.group.position.copy(e);
 
   // ISS — use real latitude/longitude from API
-  if (issData.lat !== 0 && issData.lon !== 0){
+  if (issData.lat !== null && issData.lon !== null){
     // Convert lat/lon to 3D position on sphere
     var latRad = issData.lat * DEG;
     var lonRad = issData.lon * DEG;
