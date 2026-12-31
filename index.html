@@ -1072,6 +1072,79 @@ BODIES.forEach(function(b){
   scene.add(trojanBelt);
   window.trojanBelt = trojanBelt;  // expose for dynamic updates
   
+  // Create Hilda asteroids in 3:2 resonance with Jupiter
+  // Hildas form a distinctive EQUILATERAL TRIANGLE pattern that rotates with Jupiter
+  // Source: MNRAS 2026 "On the long-term orbital behaviour of Hilda asteroids"
+  // - Semi-major axis: ~3.97 AU (narrow fringe ~0.12 AU wide)
+  // - When Hildas are closest to Jupiter, they're at perihelion (farthest from Jupiter)
+  // - Result: Hildas occupy and move along the sides of an equilateral triangle
+  //   that rotates with Jupiter's orbital motion
+  // - Mean inclination: ~5.5°
+  // - ~2699 numbered Hildas as of 2024
+  var HILDA_COUNT = 400;  // represent ~2699 known Hildas
+  var hildaPositions = new Float32Array(HILDA_COUNT * 3);
+  var hildaColors = new Float32Array(HILDA_COUNT * 3);
+  
+  for (var h = 0; h < HILDA_COUNT; h++){
+    // Hildas are concentrated around a = 3.97 AU with narrow spread
+    var hildaDistance = 3.97 + (Math.random() - 0.5) * 0.12;  // ±0.06 AU
+    
+    // The equilateral triangle pattern: Hildas occupy 3 positions 120° apart
+    // relative to Jupiter. We'll create 3 arcs at 0°, 120°, 240° from Jupiter
+    var hildaPhase = Math.floor(Math.random() * 3) * 120;  // 0°, 120°, or 240°
+    var hildaAngleDeg = hildaPhase + (Math.random() - 0.5) * 30;  // ±15° spread
+    
+    // Inclinations: mean ~5.5°, but with some scatter
+    var u1h = Math.random(), u2h = Math.random();
+    var hildaInclinationDeg = 5.5 + Math.sqrt(-2 * Math.log(u1h)) * Math.cos(2 * Math.PI * u2h) * 3;
+    hildaInclinationDeg = Math.max(0, Math.min(15, hildaInclinationDeg));  // Clamp 0-15°
+    var hildaInclination = hildaInclinationDeg * DEG;
+    
+    // Convert to 3D coordinates
+    var r = hildaDistance * AU;
+    var theta = hildaAngleDeg * DEG;
+    
+    hildaPositions[h*3]   = r * Math.cos(theta);
+    hildaPositions[h*3+1] = r * Math.sin(hildaInclination);
+    hildaPositions[h*3+2] = r * Math.sin(theta) * Math.cos(hildaInclination);
+    
+    // Hildas have bimodal color distribution: less-red (LR) and red (R) populations
+    // Based on IOPscience 2017 study of Hilda colors
+    var isRedHilda = (Math.random() < 0.5);  // ~50/50 split
+    var brightnessH = 0.2 + Math.random() * 0.2;
+    
+    if (isRedHilda){
+      // Red Hildas: reddish colors similar to Trojans
+      hildaColors[h*3]   = brightnessH * 0.65;
+      hildaColors[h*3+1] = brightnessH * 0.45;
+      hildaColors[h*3+2] = brightnessH * 0.35;
+    } else {
+      // Less-red Hildas: more neutral/blueish
+      hildaColors[h*3]   = brightnessH * 0.5;
+      hildaColors[h*3+1] = brightnessH * 0.5;
+      hildaColors[h*3+2] = brightnessH * 0.55;
+    }
+  }
+  
+  var hildaGeometry = new THREE.BufferGeometry();
+  hildaGeometry.setAttribute('position', new THREE.BufferAttribute(hildaPositions, 3));
+  hildaGeometry.setAttribute('color', new THREE.BufferAttribute(hildaColors, 3));
+  
+  var hildaMaterial = new THREE.PointsMaterial({
+    size: 0.16 * renderer.getPixelRatio(),
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.6,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  
+  var hildaBelt = new THREE.Points(hildaGeometry, hildaMaterial);
+  // Hildas will be rotated dynamically in updateEphemeris to maintain the 
+  // equilateral triangle pattern relative to Jupiter's position
+  scene.add(hildaBelt);
+  window.hildaBelt = hildaBelt;  // expose for dynamic updates
+  
   var geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1394,21 +1467,17 @@ function updateEphemeris(){
   // Position Jupiter Trojans dynamically based on Jupiter's current position
   // Trojans are at L4 (+60° ahead) and L5 (-60° behind) Lagrange points
   if (window.trojanBelt && jupiterPos){
-    var trojanPositionsAttr = window.trojanBelt.geometry.getAttribute('position');
-    var trojanBuffer = trojanPositionsAttr.array;
-    
-    // Jupiter's ecliptic longitude (angle in XZ plane)
     var jupiterAngle = Math.atan2(jupiterPos.z, jupiterPos.x);
-    var jupiterRadius = Math.sqrt(jupiterPos.x*jupiterPos.x + jupiterPos.z*jupiterPos.z);
-    
-    // Trojans are positioned relative to Jupiter's position
-    // L4 is 60° ahead, L5 is 60° behind
-    // We stored the Trojan angle offsets in the geometry during initialization
-    // Now we need to rotate them to match Jupiter's current position
-    
-    // For simplicity, we'll use a static rotation based on Jupiter's angle
-    // This positions both L4 and L5 swarms correctly
     window.trojanBelt.rotation.y = -jupiterAngle;
+  }
+  
+  // Position Hildas dynamically based on Jupiter's current position
+  // Hildas form an equilateral triangle pattern that rotates with Jupiter
+  // The triangle has vertices at 0°, 120°, and 240° relative to Jupiter
+  if (window.hildaBelt && jupiterPos){
+    var jupiterAngle = Math.atan2(jupiterPos.z, jupiterPos.x);
+    // Hildas rotate with Jupiter to maintain the triangle pattern
+    window.hildaBelt.rotation.y = -jupiterAngle;
   }
 
   // Earth's absolute orientation: sub-solar longitude faces the Sun
