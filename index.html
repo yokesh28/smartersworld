@@ -922,7 +922,9 @@ var issTrailPositions = [];  // Store recent positions for trail
 var issTrailLine = null;
 
 function fetchISSData(){
-  fetch('http://api.open-notify.org/iss-now.json')
+  // Use CORS proxy for HTTPS sites, direct for HTTP (localhost)
+  const apiBase = location.protocol === 'https:' ? 'https://proxy.cors.dev/' : '';
+  fetch(apiBase + 'http://api.open-notify.org/iss-now.json')
     .then(r => r.json())
     .then(data => {
       issData.lat = parseFloat(data.iss_position.latitude);
@@ -957,7 +959,7 @@ function fetchISSData(){
     })
     .catch(e => console.log('ISS position fetch error:', e));
   
-  fetch('http://api.open-notify.org/astros.json')
+  fetch(apiBase + 'http://api.open-notify.org/astros.json')
     .then(r => r.json())
     .then(data => {
       issData.number = data.number;
