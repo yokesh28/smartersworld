@@ -918,6 +918,74 @@ BODIES.forEach(function(b){
   scene.add(kuiperBelt);
 })();
 
+/* ============================== Asteroid Belt ============================== */
+/* Based on NASA data: 2.1-3.3 AU from Sun, between Mars and Jupiter
+   Source: https://science.nasa.gov/solar-system/asteroids/facts */
+(function(){
+  var ASTEROID_INNER = 2.1;  // AU - inner edge (near Mars orbit)
+  var ASTEROID_OUTER = 3.3;  // AU - outer edge (near Jupiter orbit)
+  var ASTEROID_COUNT = 1500; // represent millions of asteroids with particles
+  
+  // Create particle system for Asteroid Belt
+  var positions = new Float32Array(ASTEROID_COUNT * 3);
+  var colors = new Float32Array(ASTEROID_COUNT * 3);
+  
+  for (var i = 0; i < ASTEROID_COUNT; i++){
+    // Random distance between inner and outer edge
+    var distance = ASTEROID_INNER + Math.random() * (ASTEROID_OUTER - ASTEROID_INNER);
+    
+    // Random angle in ecliptic plane
+    var theta = Math.random() * Math.PI * 2;
+    
+    // Small inclination variation (asteroid belt is relatively flat)
+    var inclination = (Math.random() - 0.5) * 20 * DEG;  // up to ±10 degrees
+    
+    // Convert to 3D coordinates
+    var r = distance * AU;
+    
+    positions[i*3]   = r * Math.cos(theta);
+    positions[i*3+1] = r * Math.sin(inclination) * 0.2;  // Scaled for visibility
+    positions[i*3+2] = r * Math.sin(theta) * Math.cos(inclination);
+    
+    // Color: C-type (75%, dark), S-type (17%, stony), M-type (8%, metallic)
+    var type = Math.random();
+    var brightness = 0.2 + Math.random() * 0.3;
+    
+    if (type < 0.75){
+      // C-type: dark carbonaceous (75%)
+      colors[i*3]   = brightness * 0.4;
+      colors[i*3+1] = brightness * 0.35;
+      colors[i*3+2] = brightness * 0.3;
+    } else if (type < 0.92){
+      // S-type: stony silicate (17%)
+      colors[i*3]   = brightness * 0.7;
+      colors[i*3+1] = brightness * 0.6;
+      colors[i*3+2] = brightness * 0.5;
+    } else {
+      // M-type: metallic nickel-iron (8%)
+      colors[i*3]   = brightness * 0.6;
+      colors[i*3+1] = brightness * 0.65;
+      colors[i*3+2] = brightness * 0.7;
+    }
+  }
+  
+  var geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  
+  var material = new THREE.PointsMaterial({
+    size: 0.12 * renderer.getPixelRatio(),
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  
+  var asteroidBelt = new THREE.Points(geometry, material);
+  scene.add(asteroidBelt);
+})();
+
 /* ============================== ISS (International Space Station) ============================== */
 /* ISS visualization with realistic structure */
 var issGroup = new THREE.Group();
