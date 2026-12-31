@@ -70,7 +70,12 @@
   #moonList .moonchip{font-size:10px;padding:3px 9px;border-radius:20px;background:rgba(127,179,255,.08);
     border:1px solid rgba(127,179,255,.3);color:#cfe3ff;cursor:pointer;transition:all .15s;font-family:inherit}
   #moonList .moonchip:hover{background:rgba(127,179,255,.25);color:#fff}
+  #moonList .moonchip.on{background:rgba(127,179,255,.4);color:#fff;border-color:rgba(127,179,255,.7)}
+  #moonList .moonchip.back{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--dim)}
+  #moonList .moonchip.back:hover{background:rgba(255,255,255,.12);color:#fff}
   #moonList .none{font-size:11px;color:var(--dim);font-style:italic}
+  #infoTable a{color:var(--accent2);text-decoration:none}
+  #infoTable a:hover{text-decoration:underline}
 
   /* bottom-right stacked tiles: space fact above credit */
   #stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
@@ -1513,6 +1518,7 @@ function focusDistance(key){
 }
 function selectBody(key, moveCamera){
   selectedKey = key;
+  selectedMoon = null;
   markChip(key);
   renderInfoPanel();
   if (window.__showBodyFacts) window.__showBodyFacts(key);
@@ -1538,8 +1544,10 @@ function selectBody(key, moveCamera){
 var infoName = document.getElementById('infoName');
 var infoTable = document.getElementById('infoTable');
 var liveRows = {};
+var selectedMoon = null;   // name of the selected natural satellite, or null
 function renderInfoPanel(){
   var key = selectedKey;
+  if (selectedMoon && MOONS[key] && MOONS[key].length){ renderMoonPanel(key, selectedMoon); return; }
   infoName.textContent = key==='Sun' ? 'THE SUN' : (key==='ISS' ? 'ISS' : key.toUpperCase());
   var rows = [];
   if (key==='Sun'){
@@ -1585,7 +1593,9 @@ function renderMoonList(key){
   el.classList.add('show');
   var title = document.createElement('div');
   title.className = 'ml-title';
-  title.textContent = moons.length ? ('Natural satellites (' + moons.length + ') · click to view') : 'Natural satellites';
+  title.textContent = selectedMoon
+    ? ('Natural satellites of ' + key + ' · click to switch')
+    : (moons.length ? ('Natural satellites (' + moons.length + ') · click to view') : 'Natural satellites');
   el.appendChild(title);
   if (!moons.length){
     var none = document.createElement('div');
@@ -1598,57 +1608,60 @@ function renderMoonList(key){
   wrap.className = 'chips';
   moons.forEach(function(m){
     var btn = document.createElement('button');
-    btn.className = 'moonchip';
+    btn.className = 'moonchip' + (selectedMoon===m.name ? ' on' : '');
     btn.textContent = m.name;
     btn.addEventListener('click', function(ev){
       ev.stopPropagation();
-      showMoonBubble(m);
+      selectMoon(key, m.name);
     });
     wrap.appendChild(btn);
   });
   el.appendChild(wrap);
+  if (selectedMoon){
+    var back = document.createElement('button');
+    back.className = 'moonchip back';
+    back.textContent = '← back to ' + key;
+    back.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      selectedMoon = null;
+      renderInfoPanel();
+    });
+    el.appendChild(back);
+  }
 }
 
-function showMoonBubble(m){
-  var el = document.getElementById('starBubble');
-  if (!el) return;
-  document.getElementById('bubbleName').textContent = m.name.toUpperCase();
+function selectMoon(planetKey, name){
+  selectedMoon = name;
+  renderInfoPanel();
+}
+
+/* Renders a natural satellite into the main info box — same panel style as planets */
+function renderMoonPanel(parentKey, name){
+  var m = null;
+  MOONS[parentKey].forEach(function(x){ if (x.name===name) m = x; });
+  if (!m){ selectedMoon = null; renderInfoPanel(); return; }
+  infoName.textContent = m.name.toUpperCase() + ' · MOON OF ' + parentKey.toUpperCase();
   var period = m.p < 1 ? (m.p*24).toFixed(2) + ' hours' : m.p.toFixed(3) + ' days';
-  var stats = [
+  var rows = [
     ['Parent planet', m.parent],
     ['Diameter', m.d.toLocaleString() + ' km'],
     ['Distance from planet', m.a.toLocaleString() + ' km'],
     ['Orbital period', period],
     ['Discovered', m.disc || '—'],
-    ['Orbit', m.retro ? 'Retrograde' : 'Prograde']
+    ['Orbit', m.retro ? 'Retrograde (captured body)' : 'Prograde']
   ];
-  document.getElementById('bubbleStats').innerHTML = stats.map(function(row){
-    return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>';
-  }).join('');
-  document.getElementById('bubbleFacts').innerHTML = (m.facts||[]).map(function(f){
-    return '<div class="fact">• ' + f + '</div>';
-  }).join('');
-  document.getElementById('bubbleSource').href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(m.wiki);
-  // position beside the info panel, kept on screen
-  var info = document.getElementById('info');
-  var x = 12, y = 12;
-  if (info){
-    var r = info.getBoundingClientRect();
-    x = Math.max(12, r.left - 392);
-    y = Math.max(12, Math.min(r.top, window.innerHeight - 420));
-  }
-  if (x + 380 > window.innerWidth) x = Math.max(12, window.innerWidth - 392);
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  el.classList.add('show');
+  (m.facts||[]).forEach(function(f){ rows.push(['', f]); });
+  rows.push(['Source', '<a href="https://en.wikipedia.org/wiki/' + encodeURIComponent(m.wiki) + '" target="_blank" rel="noopener">Wikipedia →</a>']);
+  infoTable.innerHTML = '';
+  liveRows = {};
+  rows.forEach(function(r){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+r[0]+'</td><td>'+r[1]+'</td>';
+    infoTable.appendChild(tr);
+  });
+  renderMoonList(parentKey);
 }
-document.addEventListener('click', function(ev){
-  // close moon bubble when clicking anywhere that is not a moon chip / the bubble itself
-  var el = document.getElementById('starBubble');
-  if (el && el.classList.contains('show') && !el.contains(ev.target) && !ev.target.classList.contains('moonchip')){
-    el.classList.remove('show');
-  }
-});
+
 renderInfoPanel();
 markChip('Earth');
 
