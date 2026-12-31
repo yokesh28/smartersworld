@@ -874,9 +874,8 @@ BODIES.forEach(function(b){
     var theta = Math.random() * Math.PI * 2;
     var phi = (Math.random() - 0.5) * 0.3;  // slight inclination spread
     
-    // Convert to 3D coordinates (scaled down for visualization)
-    var scale = 0.15;  // Scale factor to make it visible
-    var r = distance * scale;
+    // Convert to 3D coordinates (use actual AU scale)
+    var r = distance * AU;  // Use the same scale as planets
     
     positions[i*3]   = r * Math.cos(theta) * Math.cos(phi);
     positions[i*3+1] = r * Math.sin(phi) * 0.5;  // Flatten vertically
@@ -902,10 +901,10 @@ BODIES.forEach(function(b){
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   
   var material = new THREE.PointsMaterial({
-    size: 0.08 * renderer.getPixelRatio(),
+    size: 0.15 * renderer.getPixelRatio(),
     vertexColors: true,
     transparent: true,
-    opacity: 0.6,
+    opacity: 0.8,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
@@ -914,11 +913,11 @@ BODIES.forEach(function(b){
   scene.add(kuiperBelt);
   
   // Add a subtle ring to show the extent
-  var ringGeo = new THREE.RingGeometry(KUIPER_INNER * 0.15, KUIPER_OUTER * 0.15, 64);
+  var ringGeo = new THREE.RingGeometry(KUIPER_INNER * AU, KUIPER_OUTER * AU, 64);
   var ringMat = new THREE.MeshBasicMaterial({
     color: 0x4466aa,
     transparent: true,
-    opacity: 0.05,
+    opacity: 0.08,
     side: THREE.DoubleSide
   });
   var ring = new THREE.Mesh(ringGeo, ringMat);
