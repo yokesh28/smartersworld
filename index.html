@@ -115,6 +115,33 @@
     pointer-events:auto;cursor:pointer;white-space:nowrap;z-index:3;user-select:none;text-transform:uppercase}
   .starlabel:hover{color:var(--accent);text-shadow:0 0 8px rgba(0,0,0,.95)}
 
+  /* telescope status tracker */
+  #telescopeTracker{position:absolute;top:50%;right:14px;transform:translateY(-50%);width:min(420px,90vw);max-height:80vh;overflow-y:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);
+    box-shadow:0 6px 28px rgba(0,0,0,.45);z-index:6;padding:16px;display:none}
+  #telescopeTracker.show{display:block}
+  #telescopeTracker h2{font-size:15px;letter-spacing:.12em;color:var(--accent);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  #telescopeTracker .close{background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;padding:0;width:24px;height:24px;
+    display:flex;align-items:center;justify-content:center;border-radius:4px}
+  #telescopeTracker .close:hover{color:#fff;background:rgba(255,255,255,.1)}
+  #telescopeTracker .section{margin-bottom:16px}
+  #telescopeTracker .section h3{font-size:12px;letter-spacing:.1em;color:var(--accent2);text-transform:uppercase;margin-bottom:8px}
+  #telescopeTracker table{width:100%;border-collapse:collapse;font-size:10.5px}
+  #telescopeTracker th{text-align:left;padding:6px 4px;color:var(--dim);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+  #telescopeTracker td{padding:5px 4px;border-bottom:1px solid rgba(110,160,220,.1);vertical-align:top}
+  #telescopeTracker .status{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:600;letter-spacing:.05em}
+  #telescopeTracker .status.active{background:rgba(100,220,100,.2);color:#8f8}
+  #telescopeTracker .status.retired{background:rgba(220,100,100,.2);color:#f88}
+  #telescopeTracker .status.failed{background:rgba(220,180,100,.2);color:#fc8}
+  #telescopeTracker .agency{color:var(--dim);font-size:9.5px}
+  #telescopeTracker .years{color:var(--dim);font-size:9.5px;white-space:nowrap}
+  #telescopeTracker .purpose{color:var(--txt);line-height:1.4}
+  #telescopeTracker .toggle-btn{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:7;
+    background:var(--panel);border:1px solid var(--line);border-right:none;border-radius:8px 0 0 8px;
+    padding:12px 8px;cursor:pointer;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;
+    letter-spacing:.08em;color:var(--accent);transition:all .2s}
+  #telescopeTracker .toggle-btn:hover{background:rgba(255,203,164,.15);color:#fff}
+
   /* star info bubble popup */
   #starBubble{position:absolute;display:none;background:var(--panel);border:1px solid var(--accent2);
     border-radius:14px;padding:16px 18px;max-width:380px;z-index:20;
@@ -218,6 +245,19 @@
   <dl class="stats" id="bubbleStats"></dl>
   <div class="facts" id="bubbleFacts"></div>
   <a class="source" id="bubbleSource" href="#" target="_blank" rel="noopener">Wikipedia →</a>
+</div>
+
+<button class="toggle-btn" id="telescopeToggle">📡 TELESCOPES</button>
+<div id="telescopeTracker">
+  <h2>Space Telescope Status Tracker <button class="close" id="telescopeClose">×</button></h2>
+  <div class="section">
+    <h3>✅ Currently Operational</h3>
+    <table id="activeTelescopes"></table>
+  </div>
+  <div class="section">
+    <h3>❌ Retired / Decommissioned</h3>
+    <table id="retiredTelescopes"></table>
+  </div>
 </div>
 
 <div class="panel" id="controls">
@@ -826,6 +866,30 @@ var MOONS = {
   ]
 };
 
+/* Active space telescopes (status verified Dec 2026 — NASA NSSDCA / agency mission pages).
+   kind: 'leo' = low Earth orbit (drawn hugging Earth), 'ellipse' = wide geocentric orbit,
+   'tess' = TESS's lunar-resonant orbit (0.63 lunar distance — true ratio), 'l2' = Sun–Earth L2.
+   periodD = real orbital period in days; rDisp = display radius in Earth radii. */
+var TELESCOPES = [
+  {name:'Hubble', agency:'NASA / ESA', kind:'leo', rDisp:1.10, periodD:0.0663, periodText:'95.4 min', posText:'Low Earth orbit ~540 km', band:'Optical / UV / near-IR', purpose:'Deep-field optical & UV astronomy — the most productive telescope ever (2.4 m, serviceable)', since:1990, color:0x7fb3ff},
+  {name:'CHEOPS', agency:'ESA', kind:'leo', rDisp:1.13, periodD:0.0694, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO ~700 km', band:'Visible photometry', purpose:'Ultra-precise photometry of known exoplanet hosts — measures true planet sizes', since:2019, color:0x7fffcf},
+  {name:'SPHEREx', agency:'NASA', kind:'leo', rDisp:1.16, periodD:0.0698, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO', band:'Near-infrared (100 spectra)', purpose:'All-sky near-IR spectral map — water, organics, origin of the universe', since:2025, color:0xff7fd4},
+  {name:'Swift', agency:'NASA / UK / ASI', kind:'leo', rDisp:1.19, periodD:0.0667, periodText:'≈96 min', posText:'LEO ~600 km', band:'γ-ray / X-ray / UV', purpose:'Gamma-ray burst tracker — slews to bursts within seconds', since:2004, color:0xcf7fff},
+  {name:'Fermi', agency:'NASA', kind:'leo', rDisp:1.22, periodD:0.0660, periodText:'≈95 min', posText:'LEO ~550 km', band:'Gamma rays', purpose:'Gamma-ray sky — pulsars, gamma-ray bursts, active galaxies', since:2008, color:0xffcf5f},
+  {name:'IXPE', agency:'NASA / ASI', kind:'leo', rDisp:1.25, periodD:0.0664, periodText:'95.6 min', posText:'Equatorial LEO ~550 km', band:'X-ray polarimetry', purpose:'First X-ray polarization mapper — black holes, neutron stars, pulsar wind nebulae', since:2021, color:0x7fd4ff},
+  {name:'NuSTAR', agency:'NASA / DLR', kind:'leo', rDisp:1.28, periodD:0.0660, periodText:'≈96 min', posText:'LEO ~550 km', band:'Hard X-ray (3–79 keV)', purpose:'First focusing hard X-ray telescope — black hole spin, coronae', since:2012, color:0xd4ff7f},
+  {name:'Einstein Probe', agency:'China CAS / ESA', kind:'leo', rDisp:1.31, periodD:0.0646, periodText:'≈93 min', posText:'LEO ~500 km', band:'Soft X-ray', purpose:'Wide-field X-ray transient discovery — tides torn stars, exotic transients', since:2024, color:0xffaf7f},
+  {name:'Hisaki', agency:'JAXA (Japan)', kind:'ellipse', rDisp:1.42, periodD:0.083, periodText:'≈2 h (highly elliptical)', posText:'Highly elliptical geocentric orbit', band:'Extreme UV', purpose:'UV spectroscopy of planets in our solar system — Jupiter & Saturn auroras, magnetospheres', since:2013, color:0xafd4ff},
+  {name:'XMM-Newton', agency:'ESA', kind:'ellipse', rDisp:1.58, periodD:2.0, periodText:'48 h', posText:'Highly elliptical orbit 7,000 × 114,000 km', band:'X-ray / UV-optical', purpose:'Highest X-ray collecting area ever flown — hot gas, black holes, galaxy clusters', since:1999, color:0x9eff7f},
+  {name:'Chandra', agency:'NASA', kind:'ellipse', rDisp:1.70, periodD:2.629, periodText:'63.1 h', posText:'Highly elliptical orbit ~16,000 × 191,000 km', band:'X-ray', purpose:'Sharpest X-ray imager — sub-arcsecond optics for supernova remnants & active galaxies', since:1999, color:0x7fffd4},
+  {name:'TESS', agency:'NASA (MIT built)', kind:'tess', rDisp:0, periodD:13.7, periodText:'13.7 days (lunar-resonant)', posText:'Wide elliptical orbit — 0.63 of the Moon’s distance, as in reality', band:'Optical photometry', purpose:'All-sky transit survey — the leading exoplanet hunter since 2018', since:2018, color:0xff7f9e},
+  {name:'JWST', agency:'NASA / ESA / CSA', kind:'l2', haloOff:0, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Infrared (0.6–28 µm)', purpose:'Largest space telescope (6.5 m) — first galaxies, exoplanet atmospheres, star formation', since:2021, color:0xffd27f},
+  {name:'Euclid', agency:'ESA', kind:'l2', haloOff:1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Visible / near-IR', purpose:'Dark universe — weak lensing & 3D maps of 1.5 billion galaxies', since:2023, color:0xc79eff},
+  {name:'Roman', agency:'NASA', kind:'l2', haloOff:-1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 — 1.5 million km anti-sunward', band:'Wide-field near-IR', purpose:'Infrared wide-field survey — microlensing exoplanets, dark energy (first images Dec 2026)', since:2026, color:0xff9e7f}
+];
+var TELE_L2_DIST = (1.5e6/149597870.7)*AU*MOON_EXAG;     // L2 point — true ratio to the Moon (3.9×)
+var TELE_TESS_DIST = (242000/149597870.7)*AU*MOON_EXAG;  // TESS semi-major axis — 0.63 lunar distance
+
 /* build meshes */
 var byKey = {};
 BODIES.forEach(function(b){
@@ -999,6 +1063,35 @@ function flyToMoon(parentKey, name){
       b.group.add(mesh);
       return {mesh:mesh, dist:dist, period:m.p, retro:!!m.retro, phase:(m.L0||0)*(Math.PI/180), data:m};
     });
+  });
+})();
+
+/* ============================== active space telescopes (3D) ==============================
+   Rendered as small dots in their real orbital regime: LEO telescopes hug the Earth,
+   Hisaki/XMM/Chandra fly wide geocentric orbits, TESS sits at 0.63 lunar distance and
+   the L2 trio (JWST, Euclid, Roman) sits on the anti-sun line at the true L2 distance. */
+(function(){
+  var earthB = byKey.Earth;
+  TELESCOPES.forEach(function(t, idx){
+    t.phase = (idx*137.5)%360*(Math.PI/180);
+    var mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 10, 8),
+      new THREE.MeshPhongMaterial({color:t.color, shininess:4})
+    );
+    mesh.userData.teleName = t.name;
+    if (t.kind === 'l2') scene.add(mesh); else earthB.group.add(mesh);
+    t._mesh = mesh;
+    var el = document.createElement('div');
+    el.className = 'bodylabel moonlabel';
+    el.textContent = t.name.toUpperCase();
+    el.style.color = '#'+t.color.toString(16).padStart(6,'0');
+    el.title = 'Active space telescope — click for information';
+    el.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      openTelePanel(t.name, true);
+    });
+    document.body.appendChild(el);
+    t._label = el;
   });
 })();
 
@@ -1486,6 +1579,11 @@ function chip(key, text, colorHex, isSun){
 chip('Sun','Sun',0xffcf9e,true);
 BODIES.forEach(function(b){ chip(b.key, b.key, b.orbitColor); });
 chip('ISS','ISS',0xffff88);
+var teleChipBtn = document.createElement('button');
+teleChipBtn.innerHTML = '<span class="dot" style="background:#9fd8d8;color:#9fd8d8"></span>Telescopes';
+teleChipBtn.dataset.key = 'Telescopes';
+teleChipBtn.addEventListener('click', function(){ openTelePanel(null, false); });
+navEl.appendChild(teleChipBtn);
 var chipBtns = navEl.querySelectorAll('button');
 function markChip(key){
   chipBtns.forEach(function(c){ c.classList.toggle('on', c.dataset.key===key); });
@@ -1542,6 +1640,13 @@ var prevFollowPos = new THREE.Vector3();
 var tween = null;
 
 function bodyWorldPos(key){
+  if (key && key.indexOf('tele:')===0){
+    var tn = key.slice(5);
+    for (var ti=0; ti<TELESCOPES.length; ti++){
+      if (TELESCOPES[ti].name===tn && TELESCOPES[ti]._mesh){ var twp = new THREE.Vector3(); TELESCOPES[ti]._mesh.getWorldPosition(twp); return twp; }
+    }
+    return new THREE.Vector3();
+  }
   if (key && key.indexOf('|')>0){
     var mp = key.split('|');
     var mmesh = moonMeshOf(mp[0], mp[1]);
@@ -1572,6 +1677,7 @@ function focusDistance(key){
 function selectBody(key, moveCamera){
   selectedKey = key;
   selectedMoon = null;
+  selectedTele = null;
   markChip(key);
   renderInfoPanel();
   if (window.__showBodyFacts) window.__showBodyFacts(key);
@@ -1598,8 +1704,97 @@ var infoName = document.getElementById('infoName');
 var infoTable = document.getElementById('infoTable');
 var liveRows = {};
 var selectedMoon = null;   // name of the selected natural satellite, or null
+var selectedTele = null;   // name of the selected active space telescope, or null
+function openTelePanel(name, fly){
+  selectedKey = 'Telescopes';
+  selectedMoon = null;
+  selectedTele = name || null;
+  markChip('Telescopes');
+  renderInfoPanel();
+  if (name && fly) flyToTele(name);
+}
+function flyToTele(name){
+  var t = null;
+  TELESCOPES.forEach(function(x){ if (x.name===name) t = x; });
+  if (!t || !t._mesh) return;
+  var target = new THREE.Vector3();
+  t._mesh.getWorldPosition(target);
+  var dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6) dir.set(0,0.4,1);
+  dir.normalize();
+  if (Math.abs(dir.y) < 0.18){ dir.y = 0.25; dir.normalize(); }
+  var endPos = target.clone().add(dir.multiplyScalar(6));
+  tween = {t0:performance.now(), dur:900, fromPos:camera.position.clone(), toPos:endPos, fromTarget:controls.target.clone(), toTarget:target.clone(), key:'tele:'+name};
+  followKey = null;
+}
+function renderTelePanel(){
+  infoName.textContent = 'ACTIVE SPACE TELESCOPES';
+  var rows = [];
+  if (selectedTele){
+    var t = null;
+    TELESCOPES.forEach(function(x){ if (x.name===selectedTele) t = x; });
+    if (!t){ selectedTele = null; renderTelePanel(); return; }
+    rows = [
+      ['Operator', t.agency],
+      ['Operating since', t.since + ' → present (' + (new Date().getFullYear() - t.since) + ' yrs)'],
+      ['Position', t.posText],
+      ['Orbital period', t.periodText],
+      ['Wavelength band', t.band],
+      ['Purpose', t.purpose]
+    ];
+  } else {
+    rows = [
+      ['Working now', TELESCOPES.length + ' major space telescopes (verified Dec 2026)'],
+      ['Near Earth', 'LEO: Hubble, CHEOPS, SPHEREx, Swift, Fermi, IXPE, NuSTAR, Einstein Probe · wide orbits: Hisaki, XMM-Newton, Chandra · TESS at 0.63 lunar distance'],
+      ['At Sun–Earth L2', 'JWST, Euclid, Roman — 1.5 million km anti-sunward of Earth, drawn at the true ratio to the Moon'],
+      ['How to use', 'Click a telescope chip (or its label / dot in the scene) for operator, lifespan, purpose and orbit']
+    ];
+  }
+  infoTable.innerHTML = '';
+  liveRows = {};
+  rows.forEach(function(r){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+r[0]+'</td><td>'+r[1]+'</td>';
+    infoTable.appendChild(tr);
+  });
+  renderTeleChips();
+}
+function renderTeleChips(){
+  var el = document.getElementById('moonList');
+  if (!el) return;
+  el.innerHTML = '';
+  el.classList.add('show');
+  var title = document.createElement('div');
+  title.className = 'ml-title';
+  title.textContent = selectedTele ? ('Active telescope · click to switch') : ('Active space telescopes (' + TELESCOPES.length + ') · click to view');
+  el.appendChild(title);
+  var wrap = document.createElement('div');
+  wrap.className = 'chips';
+  TELESCOPES.forEach(function(t){
+    var btn = document.createElement('button');
+    btn.className = 'moonchip' + (selectedTele===t.name ? ' on' : '');
+    btn.textContent = t.name;
+    btn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      openTelePanel(t.name, true);
+    });
+    wrap.appendChild(btn);
+  });
+  el.appendChild(wrap);
+  if (selectedTele){
+    var back = document.createElement('button');
+    back.className = 'moonchip back';
+    back.textContent = '← all telescopes';
+    back.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      openTelePanel(null, false);
+    });
+    el.appendChild(back);
+  }
+}
 function renderInfoPanel(){
   var key = selectedKey;
+  if (key === 'Telescopes'){ renderTelePanel(); return; }
   if (selectedMoon && MOONS[key] && MOONS[key].length){ renderMoonPanel(key, selectedMoon); return; }
   infoName.textContent = key==='Sun' ? 'THE SUN' : (key==='ISS' ? 'ISS' : key.toUpperCase());
   var rows = [];
@@ -1769,6 +1964,24 @@ function updateEphemeris(){
     });
   });
 
+  // Active space telescopes — geocentric orbits at real periods; L2 trio anti-sunward at true ratio
+  (function(){
+    var earthB = byKey.Earth;
+    var ep = earthB.group.position;
+    var antiSun = new THREE.Vector3(ep.x, ep.y, ep.z).normalize();
+    var tan = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), antiSun).normalize();
+    TELESCOPES.forEach(function(t){
+      var mesh = t._mesh; if (!mesh) return;
+      if (t.kind === 'l2'){
+        mesh.position.copy(ep).addScaledVector(antiSun, TELE_L2_DIST).addScaledVector(tan, t.haloOff||0);
+      } else {
+        var ang = 2*Math.PI*(d/t.periodD) + t.phase;
+        var r = t.kind === 'tess' ? TELE_TESS_DIST : t.rDisp*earthB.r;
+        mesh.position.set(r*Math.cos(ang), 0, -r*Math.sin(ang));
+      }
+    });
+  })();
+
   // Earth's absolute orientation: sub-solar longitude faces the Sun
   var e = byKey.Earth.group.position;
   var Ex = e.x/AU, Ey = -e.z/AU;               // equatorial x,y of Earth (z-scene → -y-eq)
@@ -1848,6 +2061,20 @@ function updateHUD(){
     ml.el.style.display = 'block';
     ml.el.style.left = ((v3.x*0.5+0.5)*w).toFixed(1)+'px';
     ml.el.style.top  = ((-v3.y*0.5+0.5)*h).toFixed(1)+'px';
+  }
+
+  // active space telescope labels — shown when the camera is near Earth (or one is selected)
+  var earthB2 = byKey.Earth;
+  var nearEarth = camera.position.distanceTo(earthB2.group.position) < earthB2.r*22;
+  for (var ti=0; ti<TELESCOPES.length; ti++){
+    var t = TELESCOPES[ti];
+    if (!labelsOn || !t._label || !t._mesh || (!nearEarth && selectedTele !== t.name)){ t._label.style.display='none'; continue; }
+    t._mesh.getWorldPosition(v3);
+    v3.project(camera);
+    if (v3.z > 1 || v3.z < -1){ t._label.style.display='none'; continue; }
+    t._label.style.display = 'block';
+    t._label.style.left = ((v3.x*0.5+0.5)*w).toFixed(1)+'px';
+    t._label.style.top  = ((-v3.y*0.5+0.5)*h).toFixed(1)+'px';
   }
 
   // famous-star labels (fixed J2000 sky positions, projected each frame)
@@ -1973,11 +2200,13 @@ renderer.domElement.addEventListener('pointerup', function(ev){
     targets.push(b.mesh);
     if (b.moons3d) b.moons3d.forEach(function(mo){ targets.push(mo.mesh); });
   });
+  TELESCOPES.forEach(function(t){ if (t._mesh) targets.push(t._mesh); });
   var hits = ray.intersectObjects(targets, false);
   if (hits.length){
     var obj = hits[0].object;
     if (obj === sunMesh) selectBody('Sun', true);
     else if (obj === issMesh) selectBody('ISS', true);
+    else if (obj.userData && obj.userData.teleName){ openTelePanel(obj.userData.teleName, true); }
     else if (obj.userData && obj.userData.moonName){ selectMoon(obj.userData.parentKey, obj.userData.moonName); flyToMoon(obj.userData.parentKey, obj.userData.moonName); }
     else for (var i=0;i<BODIES.length;i++) if (BODIES[i].mesh===obj){ selectBody(BODIES[i].key, true); break; }
   }
@@ -2386,7 +2615,111 @@ renderer.domElement.addEventListener('pointerup', function(ev){
       renderBodyFact();
     } else if (settled) showFact();
   });
-})();
+
+  /* Telescope Status Tracker */
+  var telescopeData = {
+    active: [
+      {name: 'Hubble Space Telescope', agency: 'NASA / ESA', launch: '1990', status: 'Active', purpose: 'UV, optical, near-infrared — deep fields, exoplanet atmospheres, dark energy', years: '36+ years'},
+      {name: 'James Webb Space Telescope', agency: 'NASA / ESA / CSA', launch: '2021', status: 'Active', purpose: 'Infrared — earliest galaxies, exoplanet atmospheres, star formation', years: '5 years'},
+      {name: 'Chandra X-ray Observatory', agency: 'NASA', launch: '1999', status: 'Active', purpose: 'X-ray — black holes, supernova remnants, hot cosmic gas', years: '27 years'},
+      {name: 'Euclid', agency: 'ESA', launch: '2023', status: 'Active', purpose: 'Visible/near-infrared — dark matter, dark energy, galaxy evolution', years: '3 years'},
+      {name: 'TESS', agency: 'NASA', launch: '2018', status: 'Active', purpose: 'Optical — transiting exoplanets around nearby stars', years: '8 years'},
+      {name: 'XMM-Newton', agency: 'ESA', launch: '1999', status: 'Active', purpose: 'X-ray — black holes, neutron stars, galaxy clusters', years: '27 years'},
+      {name: 'Fermi Gamma-ray Space Telescope', agency: 'NASA', launch: '2008', status: 'Active', purpose: 'Gamma-ray — gamma-ray bursts, pulsars, active galaxies', years: '18 years'},
+      {name: 'Swift', agency: 'NASA / UK / Italy', launch: '2004', status: 'Active', purpose: 'Gamma-ray bursts — rapid response to cosmic explosions', years: '22 years'},
+      {name: 'SPHEREx', agency: 'NASA', launch: '2025', status: 'Active', purpose: 'Near-infrared — all-sky spectral survey, cosmic origins', years: '1 year'},
+      {name: 'XRISM', agency: 'JAXA / NASA', launch: '2023', status: 'Active', purpose: 'X-ray spectroscopy — hot gas in galaxy clusters', years: '3 years'},
+      {name: 'NuSTAR', agency: 'NASA', launch: '2012', status: 'Active', purpose: 'Hard X-ray — black holes, supernova remnants, magnetars', years: '14 years'},
+      {name: 'IXPE', agency: 'NASA / ASI', launch: '2021', status: 'Active', purpose: 'X-ray polarimetry — magnetic fields around compact objects', years: '5 years'},
+      {name: 'Gaia', agency: 'ESA', launch: '2013', status: 'Active', purpose: 'Astrometry — 3D map of the Milky Way, stellar positions and motions', years: '13 years'},
+      {name: 'Roman Space Telescope', agency: 'NASA', launch: '2026', status: 'Active', purpose: 'Near-infrared — dark energy, exoplanets, wide-field surveys', years: '0 years (commissioning)'},
+      {name: 'Aditya-L1', agency: 'ISRO', launch: '2023', status: 'Active', purpose: 'Solar observation — Sun\u2019s corona, solar wind', years: '3 years'},
+      {name: 'Insight-HXMT', agency: 'CNSA / CAS', launch: '2017', status: 'Active', purpose: 'X-ray — black holes, neutron stars, China\u2019s first X-ray telescope', years: '9 years'},
+      {name: 'AstroSat', agency: 'ISRO', launch: '2015', status: 'Active', purpose: 'UV, X-ray — India\u2019s first multi-wavelength space telescope', years: '11 years'},
+      {name: 'Parker Solar Probe', agency: 'NASA', launch: '2018', status: 'Active', purpose: 'Solar corona — closest approach to the Sun', years: '8 years'},
+      {name: 'Solar Orbiter', agency: 'ESA / NASA', launch: '2020', status: 'Active', purpose: 'Solar polar regions, solar wind, magnetic field', years: '6 years'},
+      {name: 'SOHO', agency: 'ESA / NASA', launch: '1995', status: 'Active', purpose: 'Solar observation — solar atmosphere, helioseismology', years: '31 years'},
+      {name: 'ACE', agency: 'NASA', launch: '1997', status: 'Active', purpose: 'Solar wind — space weather early warning', years: '29 years'},
+      {name: 'Hinode', agency: 'JAXA / NASA / UK', launch: '2006', status: 'Active', purpose: 'Solar magnetic fields, chromosphere, corona', years: '20 years'},
+      {name: 'Solar Dynamics Observatory', agency: 'NASA', launch: '2010', status: 'Active', purpose: 'Solar imagery — 12-second cadence, full-disk Sun', years: '16 years'},
+      {name: 'DAMPE (Wukong)', agency: 'CAS', launch: '2015', status: 'Active', purpose: 'Cosmic rays, gamma-ray — dark matter search', years: '11 years'},
+      {name: 'Spektr-RG', agency: 'Roskosmos / DLR', launch: '2019', status: 'Active', purpose: 'X-ray — galaxy clusters, supermassive black holes', years: '7 years'},
+      {name: 'CHEOPS', agency: 'ESA', launch: '2019', status: 'Active', purpose: 'Exoplanet characterization — sizes of known planets', years: '7 years'},
+      {name: 'Proba-3', agency: 'ESA', launch: '2024', status: 'Active', purpose: 'Solar corona — artificial eclipse via formation flying', years: '2 years'},
+      {name: 'SVOM', agency: 'CNSA / CNES', launch: '2024', status: 'Active', purpose: 'Gamma-ray bursts — China-France collaboration', years: '2 years'},
+      {name: 'XPoSat', agency: 'ISRO', launch: '2024', status: 'Active', purpose: 'X-ray polarimetry — cosmic X-ray sources', years: '2 years'},
+      {name: 'Einstein Probe', agency: 'CNSA / ESA / MPE', launch: '2024', status: 'Active', purpose: 'X-ray transient detection — wide-field lobster-eye optics', years: '2 years'},
+      {name: 'ASO-S (Kuafu-1)', agency: 'CAS', launch: '2022', status: 'Active', purpose: 'Solar observation — China\u2019s first solar telescope', years: '4 years'},
+      {name: 'IMAP', agency: 'NASA', launch: '2025', status: 'Active', purpose: 'Heliosphere boundary — solar wind interaction', years: '1 year'},
+      {name: 'Pandora', agency: 'NASA', launch: '2026', status: 'Active', purpose: 'Exoplanet atmospheres — starspot contamination removal', years: '0 years'},
+    ],
+    retired: [
+      {name: 'Spitzer Space Telescope', agency: 'NASA', launch: '2003', end: '2020', status: 'Retired', purpose: 'Infrared — cool cosmic objects, dust-enshrouded stars', years: '17 years'},
+      {name: 'Kepler Space Telescope', agency: 'NASA', launch: '2009', end: '2018', status: 'Retired', purpose: 'Exoplanet hunting — transiting planets in habitable zone', years: '9 years'},
+      {name: 'Herschel Space Observatory', agency: 'ESA', launch: '2009', end: '2013', status: 'Retired', purpose: 'Far-infrared — star formation, early galaxies', years: '4 years'},
+      {name: 'WISE / NEOWISE', agency: 'NASA', launch: '2009', end: '2024', status: 'Retired', purpose: 'Infrared — near-Earth objects, brown dwarfs, luminous galaxies', years: '15 years'},
+      {name: 'GALEX', agency: 'NASA', launch: '2003', end: '2013', status: 'Retired', purpose: 'Ultraviolet — star formation, galaxy evolution', years: '10 years'},
+      {name: 'Planck', agency: 'ESA', launch: '2009', end: '2013', status: 'Retired', purpose: 'Cosmic microwave background — early universe', years: '4 years'},
+      {name: 'WMAP', agency: 'NASA', launch: '2001', end: '2010', status: 'Retired', purpose: 'Cosmic microwave background — universe age, composition', years: '9 years'},
+      {name: 'COBE', agency: 'NASA', launch: '1989', end: '1993', status: 'Retired', purpose: 'Cosmic microwave background — big bang evidence', years: '4 years'},
+      {name: 'IRAS', agency: 'NASA / UK / Netherlands', launch: '1983', end: '1983', status: 'Retired', purpose: 'Infrared — first all-sky infrared survey', years: '10 months'},
+      {name: 'CGRO (Compton Gamma-Ray Observatory)', agency: 'NASA', launch: '1991', end: '2000', status: 'Retired', purpose: 'Gamma-ray — gamma-ray bursts, active galaxies', years: '9 years'},
+      {name: 'INTEGRAL', agency: 'ESA', launch: '2002', end: '2025', status: 'Retired', purpose: 'Gamma-ray — black holes, nucleosynthesis', years: '23 years'},
+      {name: 'Suzaku', agency: 'JAXA', launch: '2005', end: '2015', status: 'Retired', purpose: 'X-ray — supernova remnants, active galaxies', years: '10 years'},
+      {name: 'Hitomi (Astro-H)', agency: 'JAXA / NASA', launch: '2016', end: '2016', status: 'Failed', purpose: 'X-ray spectroscopy — lost after launch failure', years: '37 days'},
+      {name: 'LISA Pathfinder', agency: 'ESA', launch: '2015', end: '2017', status: 'Retired', purpose: 'Gravitational wave technology demonstration', years: '2 years'},
+      {name: 'HaloSat', agency: 'University of Iowa / NASA', launch: '2018', end: '2020', status: 'Retired', purpose: 'X-ray — Milky Way halo mass and shape', years: '2 years'},
+    ]
+  };
+
+  function populateTelescopeTracker(){
+    var activeTable = document.getElementById('activeTelescopes');
+    var retiredTable = document.getElementById('retiredTelescopes');
+    
+    /* Active telescopes */
+    var activeHTML = '<thead><tr><th>Telescope</th><th>Agency</th><th>Launch</th><th>Purpose</th><th>Lifespan</th></tr></thead><tbody>';
+    telescopeData.active.forEach(function(t){
+      activeHTML += '<tr>';
+      activeHTML += '<td><strong>' + t.name + '</strong></td>';
+      activeHTML += '<td class="agency">' + t.agency + '</td>';
+      activeHTML += '<td class="years">' + t.launch + '</td>';
+      activeHTML += '<td class="purpose">' + t.purpose + '</td>';
+      activeHTML += '<td class="years">' + t.years + '</td>';
+      activeHTML += '</tr>';
+    });
+    activeHTML += '</tbody>';
+    activeTable.innerHTML = activeHTML;
+    
+    /* Retired telescopes */
+    var retiredHTML = '<thead><tr><th>Telescope</th><th>Agency</th><th>Years</th><th>Purpose</th><th>Status</th></tr></thead><tbody>';
+    telescopeData.retired.forEach(function(t){
+      retiredHTML += '<tr>';
+      retiredHTML += '<td><strong>' + t.name + '</strong></td>';
+      retiredHTML += '<td class="agency">' + t.agency + '</td>';
+      retiredHTML += '<td class="years">' + t.launch + '–' + t.end + '</td>';
+      retiredHTML += '<td class="purpose">' + t.purpose + '</td>';
+      retiredHTML += '<td><span class="status ' + (t.status === 'Failed' ? 'failed' : 'retired') + '">' + t.status + '</span></td>';
+      retiredHTML += '</tr>';
+    });
+    retiredHTML += '</tbody>';
+    retiredTable.innerHTML = retiredHTML;
+  }
+
+  /* Telescope tracker toggle */
+  var telescopeTracker = document.getElementById('telescopeTracker');
+  var telescopeToggle = document.getElementById('telescopeToggle');
+  var telescopeClose = document.getElementById('telescopeClose');
+  
+  telescopeToggle.addEventListener('click', function(){
+    telescopeTracker.classList.toggle('show');
+    if (telescopeTracker.classList.contains('show')){
+      populateTelescopeTracker();
+    }
+  });
+  
+  telescopeClose.addEventListener('click', function(){
+    telescopeTracker.classList.remove('show');
+  });
 
 })();
 </script>
