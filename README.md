@@ -1,4 +1,6 @@
-# SmartersWorld — Solar System Live Orrery
+# SmartersWorld — Live 3D Solar System Orrery
+
+Live site: [https://www.smartersworld.com/](https://www.smartersworld.com/)
 
 A real-time 3D visualization of the solar system that places every planet at its
 **true position for the current date and time**, and animates real motion.
@@ -16,7 +18,7 @@ A real-time 3D visualization of the solar system that places every planet at its
   correct tidal locking (distance exaggerated ×22 so it's visible; direction/phase exact).
 - **Real textures** — NASA-derived maps from
   [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0):
-  Earth day/normal/specular/clouds (4K clouds with custom lighting shader), Moon, all
+  Earth day/normal/specular/clouds (4K cloud map with custom lighting shader), Moon, all
   planets, Saturn's rings.
 - **Country-level Earth detail** — NASA Blue Marble 4K day map + NASA Black Marble
   4K night lights (city lights glow only on the true night hemisphere, blended per-pixel
@@ -45,15 +47,15 @@ A real-time 3D visualization of the solar system that places every planet at its
 npm start        # → http://localhost:8080
 ```
 
-Or push to GitHub and enable GitHub Pages — everything (libraries + textures) is
-vendored locally, so it works offline.
+The public site is served at `https://www.smartersworld.com/`. Libraries and
+textures are vendored locally, so the orrery also works offline after `npm start`.
 
 ## Credits
 
 - Three.js r128 (MIT) — vendored
 - Astronomy Engine 2.1 (MIT, Astronomy Engine JS by Astronomy.io author) — vendored
 - Textures: [Solar System Scope](https://www.solarsystemscope.com/textures/) — CC BY 4.0
-- Sky background: [ESO Milky Way panorama (eso0932a)](https://eso.org/public/images/eso0932a/) by S. Brunier — CC BY 4.0
+- Sky background credit on the page: [ESO Milky Way panorama (eso0932a)](https://eso.org/public/images/eso0932a/) by S. Brunier — CC BY 4.0
 
 Note: the dev server sends `Cache-Control: no-cache` for HTML, so page updates
 always show on reload; if you still see an old version, do a hard reload (Ctrl+Shift+R).

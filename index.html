@@ -3,8 +3,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="data:,">
-<title>Solar System — Live Orrery</title>
+<title>Live 3D Solar System Orrery — Real-Time Planet Positions</title>
+<meta name="description" content="Explore a live 3D solar system orrery with real-time planet positions from VSOP87 ephemerides. Fly to planets and moons, watch Earth’s day/night terminator, track space telescopes, and time-travel to any date.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#04070f">
+<link rel="canonical" href="https://www.smartersworld.com/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SmartersWorld">
+<meta property="og:title" content="Live 3D Solar System Orrery — Real-Time Planet Positions">
+<meta property="og:description" content="Explore a live 3D solar system orrery with real-time planet positions from VSOP87 ephemerides. Fly to planets and moons, watch Earth’s day/night terminator, and time-travel to any date.">
+<meta property="og:url" content="https://www.smartersworld.com/">
+<meta property="og:image" content="https://www.smartersworld.com/assets/og-orrery.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Live 3D Solar System Orrery — Real-Time Planet Positions">
+<meta name="twitter:description" content="Explore a live 3D solar system orrery with real-time planet positions from VSOP87 ephemerides. Fly to planets and moons, watch Earth’s day/night terminator, and time-travel to any date.">
+<meta name="twitter:image" content="https://www.smartersworld.com/assets/og-orrery.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SmartersWorld Live Solar System Orrery",
+  "alternateName": "Live 3D Solar System",
+  "url": "https://www.smartersworld.com/",
+  "description": "A free browser orrery that places the Sun, planets, Moon, selected satellites, and space telescopes at scientifically computed positions for the current date and time.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires a browser with WebGL",
+  "image": "https://www.smartersworld.com/assets/og-orrery.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Lokesh Ganesan",
+    "url": "https://www.linkedin.com/in/yokesh28/"
+  }
+}
+</script>
 <style>
   :root{
     --bg:#04070f; --panel:rgba(8,14,26,.82); --line:rgba(110,160,220,.22);
@@ -49,7 +93,8 @@
   #controls .lbl{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-right:2px}
 
   /* left body navigator */
-  #nav{top:50%;left:14px;transform:translateY(-50%);padding:8px;display:flex;flex-direction:column;gap:5px}
+  #nav{top:42%;left:14px;transform:translateY(-50%);padding:8px;display:flex;flex-direction:column;gap:5px;
+    max-height:calc(100vh - 420px);overflow-y:auto;z-index:6}
   #nav button{text-align:left;min-width:104px;display:flex;align-items:center;gap:8px}
   #nav .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 6px currentColor}
 
@@ -136,11 +181,11 @@
   #telescopeTracker .agency{color:var(--dim);font-size:9.5px}
   #telescopeTracker .years{color:var(--dim);font-size:9.5px;white-space:nowrap}
   #telescopeTracker .purpose{color:var(--txt);line-height:1.4}
-  #telescopeTracker .toggle-btn{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:7;
+  #telescopeToggle{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:7;
     background:var(--panel);border:1px solid var(--line);border-right:none;border-radius:8px 0 0 8px;
     padding:12px 8px;cursor:pointer;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;
     letter-spacing:.08em;color:var(--accent);transition:all .2s}
-  #telescopeTracker .toggle-btn:hover{background:rgba(255,203,164,.15);color:#fff}
+  #telescopeToggle:hover{background:rgba(255,203,164,.15);color:#fff}
 
   /* star info bubble popup */
   #starBubble{position:absolute;display:none;background:var(--panel);border:1px solid var(--accent2);
@@ -177,25 +222,43 @@
     background:var(--bg);color:var(--dim);font-size:14px;text-align:center;padding:30px}
 
   @media (max-width:760px){
-    #nav{flex-direction:row;top:auto;bottom:74px;left:50%;transform:translateX(-50%);max-width:96vw;overflow-x:auto}
-    #nav button{min-width:0}
+    #nav{flex-direction:row;top:auto;bottom:168px;left:50%;transform:translateX(-50%);max-width:96vw;max-height:none;overflow-x:auto;overflow-y:hidden}
+    #nav button{min-width:max-content;flex:0 0 auto}
     #info{display:none}
-    #title{max-width:220px}
-    #stack{bottom:124px}
+    #title{max-width:none;width:calc(100vw - 28px);right:14px}
+    #clock{top:190px;bottom:auto;left:14px;right:14px;min-width:0;text-align:left}
+    #stack{bottom:220px}
     #facts{display:none}
+    #aboutPanel{width:calc(100vw - 24px);max-height:70vh}
   }
   @media (max-width:1000px) and (min-width:761px){
     #facts{display:none}
   }
+
+  #aboutToggle{margin-top:8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+  #aboutPanel{top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:78vh;
+    overflow-y:auto;padding:18px 20px;z-index:21;display:none}
+  #aboutPanel.show{display:block}
+  #aboutPanel h2{font-size:15px;letter-spacing:.12em;color:var(--accent);margin-bottom:10px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #aboutPanel h3{font-size:12px;letter-spacing:.1em;color:var(--accent2);text-transform:uppercase;margin:14px 0 6px}
+  #aboutPanel p,#aboutPanel li{font-size:12.5px;line-height:1.55;color:var(--txt)}
+  #aboutPanel ul{padding-left:18px;margin:0}
+  #aboutPanel li{margin:3px 0}
+  #aboutPanel .close{background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;
+    padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+  #aboutPanel .close:hover{color:#fff;background:rgba(255,255,255,.1)}
+  .noscript-page{display:none}
 </style>
 </head>
 <body>
-<canvas id="space"></canvas>
+<canvas id="space" role="img" aria-label="Interactive 3D view of the live solar system"></canvas>
 
 <div class="panel" id="title">
   <h1>SOLAR SYSTEM <span>· LIVE ORRERY</span></h1>
   <p>Planet positions computed from real ephemerides (VSOP87 via Astronomy&nbsp;Engine) for the current date &amp; time. Earth's rotation is locked to actual sidereal time — the day/night terminator falls on the real continents.</p>
   <p style="font-size:9px;color:#5f7d94;margin-top:6px">Sky background: ESO / S. Brunier, CC BY 4.0 · Star positions: J2000</p>
+  <button type="button" id="aboutToggle" aria-expanded="false" aria-controls="aboutPanel">About this orrery</button>
 </div>
 
 <div class="panel" id="clock">
@@ -208,7 +271,20 @@
   </div>
 </div>
 
-<nav class="panel" id="nav"></nav>
+<nav class="panel" id="nav" aria-label="Solar system bodies">
+  <button type="button" data-key="Sun"><span class="dot" style="background:#ffcf9e;color:#ffcf9e"></span>Sun</button>
+  <button type="button" data-key="Mercury"><span class="dot" style="background:#9e8e82;color:#9e8e82"></span>Mercury</button>
+  <button type="button" data-key="Venus"><span class="dot" style="background:#e6c78e;color:#e6c78e"></span>Venus</button>
+  <button type="button" data-key="Earth"><span class="dot" style="background:#6fa8dc;color:#6fa8dc"></span>Earth</button>
+  <button type="button" data-key="Moon"><span class="dot" style="background:#999999;color:#999999"></span>Moon</button>
+  <button type="button" data-key="Mars"><span class="dot" style="background:#d1603d;color:#d1603d"></span>Mars</button>
+  <button type="button" data-key="Jupiter"><span class="dot" style="background:#d8ca9d;color:#d8ca9d"></span>Jupiter</button>
+  <button type="button" data-key="Saturn"><span class="dot" style="background:#e3d9b0;color:#e3d9b0"></span>Saturn</button>
+  <button type="button" data-key="Uranus"><span class="dot" style="background:#9fe3e3;color:#9fe3e3"></span>Uranus</button>
+  <button type="button" data-key="Neptune"><span class="dot" style="background:#7aa3e8;color:#7aa3e8"></span>Neptune</button>
+  <button type="button" data-key="ISS"><span class="dot" style="background:#ffff88;color:#ffff88"></span>ISS</button>
+  <button type="button" data-key="Telescopes"><span class="dot" style="background:#9fd8d8;color:#9fd8d8"></span>Telescopes</button>
+</nav>
 
 <aside class="panel" id="info">
   <h2 id="infoName">—</h2>
@@ -247,18 +323,69 @@
   <a class="source" id="bubbleSource" href="#" target="_blank" rel="noopener">Wikipedia →</a>
 </div>
 
-<button class="toggle-btn" id="telescopeToggle">📡 TELESCOPES</button>
+<button class="toggle-btn" id="telescopeToggle" type="button" aria-controls="telescopeTracker">📡 TELESCOPES</button>
 <div id="telescopeTracker">
-  <h2>Space Telescope Status Tracker <button class="close" id="telescopeClose">×</button></h2>
+  <h2>Space Telescope Status Tracker <button class="close" id="telescopeClose" type="button" aria-label="Close telescope tracker">×</button></h2>
   <div class="section">
     <h3>✅ Currently Operational</h3>
-    <table id="activeTelescopes"></table>
+    <table id="activeTelescopes"><thead><tr><th>Telescope</th><th>Agency</th><th>Launch</th><th>Purpose</th><th>Lifespan</th></tr></thead><tbody><tr><td><strong>Hubble Space Telescope</strong></td><td class="agency">NASA / ESA</td><td class="years">1990</td><td class="purpose">UV, optical, near-infrared — deep fields, exoplanet atmospheres, dark energy</td><td class="years">36+ years</td></tr><tr><td><strong>James Webb Space Telescope</strong></td><td class="agency">NASA / ESA / CSA</td><td class="years">2021</td><td class="purpose">Infrared — earliest galaxies, exoplanet atmospheres, star formation</td><td class="years">5 years</td></tr><tr><td><strong>Chandra X-ray Observatory</strong></td><td class="agency">NASA</td><td class="years">1999</td><td class="purpose">X-ray — black holes, supernova remnants, hot cosmic gas</td><td class="years">27 years</td></tr><tr><td><strong>Euclid</strong></td><td class="agency">ESA</td><td class="years">2023</td><td class="purpose">Visible/near-infrared — dark matter, dark energy, galaxy evolution</td><td class="years">3 years</td></tr><tr><td><strong>TESS</strong></td><td class="agency">NASA</td><td class="years">2018</td><td class="purpose">Optical — transiting exoplanets around nearby stars</td><td class="years">8 years</td></tr><tr><td><strong>XMM-Newton</strong></td><td class="agency">ESA</td><td class="years">1999</td><td class="purpose">X-ray — black holes, neutron stars, galaxy clusters</td><td class="years">27 years</td></tr><tr><td><strong>Fermi Gamma-ray Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2008</td><td class="purpose">Gamma-ray — gamma-ray bursts, pulsars, active galaxies</td><td class="years">18 years</td></tr><tr><td><strong>Swift</strong></td><td class="agency">NASA / UK / Italy</td><td class="years">2004</td><td class="purpose">Gamma-ray bursts — rapid response to cosmic explosions</td><td class="years">22 years</td></tr><tr><td><strong>SPHEREx</strong></td><td class="agency">NASA</td><td class="years">2025</td><td class="purpose">Near-infrared — all-sky spectral survey, cosmic origins</td><td class="years">1 year</td></tr><tr><td><strong>XRISM</strong></td><td class="agency">JAXA / NASA</td><td class="years">2023</td><td class="purpose">X-ray spectroscopy — hot gas in galaxy clusters</td><td class="years">3 years</td></tr><tr><td><strong>NuSTAR</strong></td><td class="agency">NASA</td><td class="years">2012</td><td class="purpose">Hard X-ray — black holes, supernova remnants, magnetars</td><td class="years">14 years</td></tr><tr><td><strong>IXPE</strong></td><td class="agency">NASA / ASI</td><td class="years">2021</td><td class="purpose">X-ray polarimetry — magnetic fields around compact objects</td><td class="years">5 years</td></tr><tr><td><strong>Gaia</strong></td><td class="agency">ESA</td><td class="years">2013</td><td class="purpose">Astrometry — 3D map of the Milky Way, stellar positions and motions</td><td class="years">13 years</td></tr><tr><td><strong>Roman Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2026</td><td class="purpose">Near-infrared — dark energy, exoplanets, wide-field surveys</td><td class="years">0 years (commissioning)</td></tr><tr><td><strong>Aditya-L1</strong></td><td class="agency">ISRO</td><td class="years">2023</td><td class="purpose">Solar observation — Sun’s corona, solar wind</td><td class="years">3 years</td></tr><tr><td><strong>Insight-HXMT</strong></td><td class="agency">CNSA / CAS</td><td class="years">2017</td><td class="purpose">X-ray — black holes, neutron stars, China’s first X-ray telescope</td><td class="years">9 years</td></tr><tr><td><strong>AstroSat</strong></td><td class="agency">ISRO</td><td class="years">2015</td><td class="purpose">UV, X-ray — India’s first multi-wavelength space telescope</td><td class="years">11 years</td></tr><tr><td><strong>Parker Solar Probe</strong></td><td class="agency">NASA</td><td class="years">2018</td><td class="purpose">Solar corona — closest approach to the Sun</td><td class="years">8 years</td></tr><tr><td><strong>Solar Orbiter</strong></td><td class="agency">ESA / NASA</td><td class="years">2020</td><td class="purpose">Solar polar regions, solar wind, magnetic field</td><td class="years">6 years</td></tr><tr><td><strong>SOHO</strong></td><td class="agency">ESA / NASA</td><td class="years">1995</td><td class="purpose">Solar observation — solar atmosphere, helioseismology</td><td class="years">31 years</td></tr><tr><td><strong>ACE</strong></td><td class="agency">NASA</td><td class="years">1997</td><td class="purpose">Solar wind — space weather early warning</td><td class="years">29 years</td></tr><tr><td><strong>Hinode</strong></td><td class="agency">JAXA / NASA / UK</td><td class="years">2006</td><td class="purpose">Solar magnetic fields, chromosphere, corona</td><td class="years">20 years</td></tr><tr><td><strong>Solar Dynamics Observatory</strong></td><td class="agency">NASA</td><td class="years">2010</td><td class="purpose">Solar imagery — 12-second cadence, full-disk Sun</td><td class="years">16 years</td></tr><tr><td><strong>DAMPE (Wukong)</strong></td><td class="agency">CAS</td><td class="years">2015</td><td class="purpose">Cosmic rays, gamma-ray — dark matter search</td><td class="years">11 years</td></tr><tr><td><strong>Spektr-RG</strong></td><td class="agency">Roskosmos / DLR</td><td class="years">2019</td><td class="purpose">X-ray — galaxy clusters, supermassive black holes</td><td class="years">7 years</td></tr><tr><td><strong>CHEOPS</strong></td><td class="agency">ESA</td><td class="years">2019</td><td class="purpose">Exoplanet characterization — sizes of known planets</td><td class="years">7 years</td></tr><tr><td><strong>Proba-3</strong></td><td class="agency">ESA</td><td class="years">2024</td><td class="purpose">Solar corona — artificial eclipse via formation flying</td><td class="years">2 years</td></tr><tr><td><strong>SVOM</strong></td><td class="agency">CNSA / CNES</td><td class="years">2024</td><td class="purpose">Gamma-ray bursts — China-France collaboration</td><td class="years">2 years</td></tr><tr><td><strong>XPoSat</strong></td><td class="agency">ISRO</td><td class="years">2024</td><td class="purpose">X-ray polarimetry — cosmic X-ray sources</td><td class="years">2 years</td></tr><tr><td><strong>Einstein Probe</strong></td><td class="agency">CNSA / ESA / MPE</td><td class="years">2024</td><td class="purpose">X-ray transient detection — wide-field lobster-eye optics</td><td class="years">2 years</td></tr><tr><td><strong>ASO-S (Kuafu-1)</strong></td><td class="agency">CAS</td><td class="years">2022</td><td class="purpose">Solar observation — China’s first solar telescope</td><td class="years">4 years</td></tr><tr><td><strong>IMAP</strong></td><td class="agency">NASA</td><td class="years">2025</td><td class="purpose">Heliosphere boundary — solar wind interaction</td><td class="years">1 year</td></tr><tr><td><strong>Pandora</strong></td><td class="agency">NASA</td><td class="years">2026</td><td class="purpose">Exoplanet atmospheres — starspot contamination removal</td><td class="years">0 years</td></tr></tbody></table>
   </div>
   <div class="section">
     <h3>❌ Retired / Decommissioned</h3>
-    <table id="retiredTelescopes"></table>
+    <table id="retiredTelescopes"><thead><tr><th>Telescope</th><th>Agency</th><th>Years</th><th>Purpose</th><th>Status</th></tr></thead><tbody><tr><td><strong>Spitzer Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2003–2020</td><td class="purpose">Infrared — cool cosmic objects, dust-enshrouded stars</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>Kepler Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2009–2018</td><td class="purpose">Exoplanet hunting — transiting planets in habitable zone</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>Herschel Space Observatory</strong></td><td class="agency">ESA</td><td class="years">2009–2013</td><td class="purpose">Far-infrared — star formation, early galaxies</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>WISE / NEOWISE</strong></td><td class="agency">NASA</td><td class="years">2009–2024</td><td class="purpose">Infrared — near-Earth objects, brown dwarfs, luminous galaxies</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>GALEX</strong></td><td class="agency">NASA</td><td class="years">2003–2013</td><td class="purpose">Ultraviolet — star formation, galaxy evolution</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>Planck</strong></td><td class="agency">ESA</td><td class="years">2009–2013</td><td class="purpose">Cosmic microwave background — early universe</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>WMAP</strong></td><td class="agency">NASA</td><td class="years">2001–2010</td><td class="purpose">Cosmic microwave background — universe age, composition</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>COBE</strong></td><td class="agency">NASA</td><td class="years">1989–1993</td><td class="purpose">Cosmic microwave background — big bang evidence</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>IRAS</strong></td><td class="agency">NASA / UK / Netherlands</td><td class="years">1983–1983</td><td class="purpose">Infrared — first all-sky infrared survey</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>CGRO (Compton Gamma-Ray Observatory)</strong></td><td class="agency">NASA</td><td class="years">1991–2000</td><td class="purpose">Gamma-ray — gamma-ray bursts, active galaxies</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>INTEGRAL</strong></td><td class="agency">ESA</td><td class="years">2002–2025</td><td class="purpose">Gamma-ray — black holes, nucleosynthesis</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>Suzaku</strong></td><td class="agency">JAXA</td><td class="years">2005–2015</td><td class="purpose">X-ray — supernova remnants, active galaxies</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>Hitomi (Astro-H)</strong></td><td class="agency">JAXA / NASA</td><td class="years">2016–2016</td><td class="purpose">X-ray spectroscopy — lost after launch failure</td><td><span class="status failed">Failed</span></td></tr><tr><td><strong>LISA Pathfinder</strong></td><td class="agency">ESA</td><td class="years">2015–2017</td><td class="purpose">Gravitational wave technology demonstration</td><td><span class="status retired">Retired</span></td></tr><tr><td><strong>HaloSat</strong></td><td class="agency">University of Iowa / NASA</td><td class="years">2018–2020</td><td class="purpose">X-ray — Milky Way halo mass and shape</td><td><span class="status retired">Retired</span></td></tr></tbody></table>
   </div>
 </div>
+
+<div class="panel" id="aboutPanel" role="dialog" aria-labelledby="aboutTitle" aria-modal="true">
+  <h2 id="aboutTitle">About this live solar system orrery <button class="close" id="aboutClose" type="button" aria-label="Close about panel">×</button></h2>
+  <p>SmartersWorld is a free browser orrery that shows the solar system in 3D. The Sun, planets, Moon, selected natural satellites, the ISS, and space telescopes are placed from scientific models for the current date and time, or for any date you choose.</p>
+  <h3>How positions are computed</h3>
+  <p>Planet positions come from VSOP87 ephemerides through Astronomy Engine. Earth’s rotation follows Greenwich Apparent Sidereal Time, so the day/night terminator falls on the real continents. The Moon uses the library’s lunar theory for phase and direction; its distance is enlarged so it stays visible beside Earth.</p>
+  <h3>How to use the orrery</h3>
+  <ul>
+    <li>Drag to orbit the view and scroll to zoom.</li>
+    <li>Click a planet, moon, label, or the left-hand chips to fly to that body and follow it.</li>
+    <li>Use LIVE to return to the current time, or pick a date and change the speed from real-time to one week per second.</li>
+    <li>Toggle orbits, labels, stars, and Earth’s country borders from the bottom controls.</li>
+    <li>Open Telescopes to see operational and retired space observatories.</li>
+  </ul>
+  <h3>Bodies in the model</h3>
+  <ul>
+    <li>Sun</li>
+    <li>Mercury and Venus</li>
+    <li>Earth and the Moon</li>
+    <li>Mars with Phobos and Deimos</li>
+    <li>Jupiter with Io, Europa, Ganymede, Callisto, Amalthea, and Himalia</li>
+    <li>Saturn with Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Hyperion, and Iapetus</li>
+    <li>Uranus with Miranda, Ariel, Umbriel, Titania, Oberon, and Puck</li>
+    <li>Neptune with Triton, Proteus, and other inner moons</li>
+    <li>The International Space Station and active space telescopes such as Hubble, JWST, Chandra, TESS, and Euclid</li>
+  </ul>
+  <p>This is an educational visualization. Planet sizes and some distances are scaled so the system can be explored on screen, while orbital directions and timing follow the underlying ephemerides.</p>
+</div>
+
+<noscript>
+  <style>
+    html,body{overflow:auto;height:auto}
+    #space,#loader,.panel,#controls,#telescopeToggle,#telescopeTracker,#starBubble,#aboutToggle{display:none!important}
+    .noscript-page{display:block;max-width:720px;margin:0 auto;padding:32px 20px 48px}
+    .noscript-page h1{font-size:28px;letter-spacing:.08em;margin-bottom:12px}
+    .noscript-page h2{font-size:18px;margin:22px 0 8px;color:#ffcba4}
+    .noscript-page p,.noscript-page li{font-size:15px;line-height:1.6;margin:8px 0}
+    .noscript-page ul{padding-left:20px}
+  </style>
+  <main class="noscript-page">
+    <h1>Live 3D Solar System Orrery</h1>
+    <p>SmartersWorld is a free browser orrery that places the Sun, planets, Moon, selected satellites, the ISS, and space telescopes at scientifically computed positions for the current date and time.</p>
+    <h2>What you can explore</h2>
+    <ul>
+      <li>Real-time and time-travel views of Mercury, Venus, Earth, the Moon, Mars, Jupiter, Saturn, Uranus, and Neptune</li>
+      <li>Earth’s day/night terminator locked to sidereal time, with city lights on the night side</li>
+      <li>Major moons, Saturn’s rings, and a tracker of operational and retired space telescopes</li>
+    </ul>
+    <p>The interactive 3D view needs JavaScript and WebGL. Enable JavaScript to fly through the live solar system.</p>
+  </main>
+</noscript>
 
 <div class="panel" id="controls">
   <span class="lbl">Speed</span>
@@ -281,10 +408,13 @@
 <div id="loader"><div class="t">LOADING UNIVERSE</div><div id="bar"><i></i></div></div>
 <div id="err"></div>
 
-<script src="assets/vendor/three.r128.min.js"></script>
-<script src="assets/vendor/OrbitControls.r128.js"></script>
-<script src="assets/vendor/astronomy.browser.js"></script>
+<script defer src="assets/vendor/three.r128.min.js"></script>
+<script defer src="assets/vendor/OrbitControls.r128.js"></script>
+<script defer src="assets/vendor/astronomy.browser.js"></script>
 <script>
+function bootOrrery(){
+if (window.__orreryBooted) return;
+window.__orreryBooted = true;
 (function(){
 'use strict';
 
@@ -954,7 +1084,7 @@ BODIES.forEach(function(b){
         '}'
       ].join('\n')
     });
-    texLoader.load('assets/textures/earth-clouds-4k.png', function(t){
+    texLoader.load('assets/textures/earth-clouds-4k.webp', function(t){
       t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
       cloudMat.uniforms.cloudMap.value = t;
       cloudMat.needsUpdate = true;
@@ -1568,22 +1698,25 @@ makeLabel('ISS','ISS',0xffff88);
 
 /* ============================== navigation chips ============================== */
 var navEl = document.getElementById('nav');
-function chip(key, text, colorHex, isSun){
-  var b = document.createElement('button');
-  b.innerHTML = '<span class="dot" style="background:#'+colorHex.toString(16).padStart(6,'0')+';color:#'+colorHex.toString(16).padStart(6,'0')+'"></span>'+text;
-  b.dataset.key = key;
-  b.addEventListener('click', function(){ selectBody(key, true); });
-  navEl.appendChild(b);
+function chip(key, text, colorHex){
+  var b = navEl.querySelector('button[data-key="'+key+'"]');
+  if (!b){
+    b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="dot" style="background:#'+colorHex.toString(16).padStart(6,'0')+';color:#'+colorHex.toString(16).padStart(6,'0')+'"></span>'+text;
+    b.dataset.key = key;
+    navEl.appendChild(b);
+  }
+  b.addEventListener('click', function(){
+    if (key === 'Telescopes') openTelePanel(null, false);
+    else selectBody(key, true);
+  });
   return b;
 }
-chip('Sun','Sun',0xffcf9e,true);
+chip('Sun','Sun',0xffcf9e);
 BODIES.forEach(function(b){ chip(b.key, b.key, b.orbitColor); });
 chip('ISS','ISS',0xffff88);
-var teleChipBtn = document.createElement('button');
-teleChipBtn.innerHTML = '<span class="dot" style="background:#9fd8d8;color:#9fd8d8"></span>Telescopes';
-teleChipBtn.dataset.key = 'Telescopes';
-teleChipBtn.addEventListener('click', function(){ openTelePanel(null, false); });
-navEl.appendChild(teleChipBtn);
+chip('Telescopes','Telescopes',0x9fd8d8);
 var chipBtns = navEl.querySelectorAll('button');
 function markChip(key){
   chipBtns.forEach(function(c){ c.classList.toggle('on', c.dataset.key===key); });
@@ -2723,7 +2856,25 @@ renderer.domElement.addEventListener('pointerup', function(ev){
 
 })();
 
+  var aboutPanel = document.getElementById('aboutPanel');
+  var aboutToggle = document.getElementById('aboutToggle');
+  var aboutClose = document.getElementById('aboutClose');
+  function setAboutOpen(open){
+    aboutPanel.classList.toggle('show', open);
+    aboutToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  aboutToggle.addEventListener('click', function(){
+    setAboutOpen(!aboutPanel.classList.contains('show'));
+  });
+  aboutClose.addEventListener('click', function(){ setAboutOpen(false); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && aboutPanel.classList.contains('show')) setAboutOpen(false);
+  });
+
 })();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootOrrery);
+else bootOrrery();
 </script>
 </body>
 </html>

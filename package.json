@@ -11,14 +11,14 @@
     "type": "git",
     "url": "git+https://github.com/yokesh28/smartersworld.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["solar system", "orrery", "ephemeris", "3d"],
+  "author": "Lokesh Ganesan",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/yokesh28/smartersworld/issues"
   },
-  "homepage": "https://github.com/yokesh28/smartersworld#readme",
+  "homepage": "https://www.smartersworld.com/",
   "dependencies": {
     "astronomy-engine": "^2.1.19",
     "three": "^0.181.0"
