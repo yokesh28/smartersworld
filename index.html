@@ -123,6 +123,12 @@
   #infoTable a:hover{text-decoration:underline}
   .bodylabel.moonlabel{font-size:9px;opacity:.85}
   .bodylabel.moonlabel::after{width:3px;height:3px}
+  /* telescope photo icons floating in the scene */
+  .teleicon{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;z-index:4}
+  .teleicon img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(127,179,255,.45);background:#000;box-shadow:0 0 8px rgba(0,0,0,.9)}
+  .teleicon:hover img{border-color:#fff;box-shadow:0 0 10px rgba(127,179,255,.6)}
+  .teleicon .tname{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#9fc3e8;text-shadow:0 1px 3px #000,0 0 6px #000}
+  #infoTable .teleimg{width:132px;border-radius:8px;display:block;margin:2px 0;border:1px solid var(--line)}
 
   /* bottom-right stacked tiles: space fact above credit */
   #stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
@@ -1001,21 +1007,21 @@ var MOONS = {
    'tess' = TESS's lunar-resonant orbit (0.63 lunar distance — true ratio), 'l2' = Sun–Earth L2.
    periodD = real orbital period in days; rDisp = display radius in Earth radii. */
 var TELESCOPES = [
-  {name:'Hubble', agency:'NASA / ESA', kind:'leo', rDisp:1.10, periodD:0.0663, periodText:'95.4 min', posText:'Low Earth orbit ~540 km', band:'Optical / UV / near-IR', purpose:'Deep-field optical & UV astronomy — the most productive telescope ever (2.4 m, serviceable)', since:1990, color:0x7fb3ff},
-  {name:'CHEOPS', agency:'ESA', kind:'leo', rDisp:1.13, periodD:0.0694, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO ~700 km', band:'Visible photometry', purpose:'Ultra-precise photometry of known exoplanet hosts — measures true planet sizes', since:2019, color:0x7fffcf},
-  {name:'SPHEREx', agency:'NASA', kind:'leo', rDisp:1.16, periodD:0.0698, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO', band:'Near-infrared (100 spectra)', purpose:'All-sky near-IR spectral map — water, organics, origin of the universe', since:2025, color:0xff7fd4},
-  {name:'Swift', agency:'NASA / UK / ASI', kind:'leo', rDisp:1.19, periodD:0.0667, periodText:'≈96 min', posText:'LEO ~600 km', band:'γ-ray / X-ray / UV', purpose:'Gamma-ray burst tracker — slews to bursts within seconds', since:2004, color:0xcf7fff},
-  {name:'Fermi', agency:'NASA', kind:'leo', rDisp:1.22, periodD:0.0660, periodText:'≈95 min', posText:'LEO ~550 km', band:'Gamma rays', purpose:'Gamma-ray sky — pulsars, gamma-ray bursts, active galaxies', since:2008, color:0xffcf5f},
-  {name:'IXPE', agency:'NASA / ASI', kind:'leo', rDisp:1.25, periodD:0.0664, periodText:'95.6 min', posText:'Equatorial LEO ~550 km', band:'X-ray polarimetry', purpose:'First X-ray polarization mapper — black holes, neutron stars, pulsar wind nebulae', since:2021, color:0x7fd4ff},
-  {name:'NuSTAR', agency:'NASA / DLR', kind:'leo', rDisp:1.28, periodD:0.0660, periodText:'≈96 min', posText:'LEO ~550 km', band:'Hard X-ray (3–79 keV)', purpose:'First focusing hard X-ray telescope — black hole spin, coronae', since:2012, color:0xd4ff7f},
-  {name:'Einstein Probe', agency:'China CAS / ESA', kind:'leo', rDisp:1.31, periodD:0.0646, periodText:'≈93 min', posText:'LEO ~500 km', band:'Soft X-ray', purpose:'Wide-field X-ray transient discovery — tides torn stars, exotic transients', since:2024, color:0xffaf7f},
-  {name:'Hisaki', agency:'JAXA (Japan)', kind:'ellipse', rDisp:1.42, periodD:0.083, periodText:'≈2 h (highly elliptical)', posText:'Highly elliptical geocentric orbit', band:'Extreme UV', purpose:'UV spectroscopy of planets in our solar system — Jupiter & Saturn auroras, magnetospheres', since:2013, color:0xafd4ff},
-  {name:'XMM-Newton', agency:'ESA', kind:'ellipse', rDisp:1.58, periodD:2.0, periodText:'48 h', posText:'Highly elliptical orbit 7,000 × 114,000 km', band:'X-ray / UV-optical', purpose:'Highest X-ray collecting area ever flown — hot gas, black holes, galaxy clusters', since:1999, color:0x9eff7f},
-  {name:'Chandra', agency:'NASA', kind:'ellipse', rDisp:1.70, periodD:2.629, periodText:'63.1 h', posText:'Highly elliptical orbit ~16,000 × 191,000 km', band:'X-ray', purpose:'Sharpest X-ray imager — sub-arcsecond optics for supernova remnants & active galaxies', since:1999, color:0x7fffd4},
-  {name:'TESS', agency:'NASA (MIT built)', kind:'tess', rDisp:0, periodD:13.7, periodText:'13.7 days (lunar-resonant)', posText:'Wide elliptical orbit — 0.63 of the Moon’s distance, as in reality', band:'Optical photometry', purpose:'All-sky transit survey — the leading exoplanet hunter since 2018', since:2018, color:0xff7f9e},
-  {name:'JWST', agency:'NASA / ESA / CSA', kind:'l2', haloOff:0, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Infrared (0.6–28 µm)', purpose:'Largest space telescope (6.5 m) — first galaxies, exoplanet atmospheres, star formation', since:2021, color:0xffd27f},
-  {name:'Euclid', agency:'ESA', kind:'l2', haloOff:1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Visible / near-IR', purpose:'Dark universe — weak lensing & 3D maps of 1.5 billion galaxies', since:2023, color:0xc79eff},
-  {name:'Roman', agency:'NASA', kind:'l2', haloOff:-1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 — 1.5 million km anti-sunward', band:'Wide-field near-IR', purpose:'Infrared wide-field survey — microlensing exoplanets, dark energy (first images Dec 2026)', since:2026, color:0xff9e7f}
+  {name:'Hubble', img:'Hubble', wiki:'Hubble_Space_Telescope', agency:'NASA / ESA', kind:'leo', rDisp:1.10, periodD:0.0663, periodText:'95.4 min', posText:'Low Earth orbit ~540 km', band:'Optical / UV / near-IR', purpose:'Deep-field optical & UV astronomy — the most productive telescope ever (2.4 m, serviceable)', since:1990, color:0x7fb3ff},
+  {name:'CHEOPS', img:'CHEOPS', wiki:'CHEOPS', agency:'ESA', kind:'leo', rDisp:1.13, periodD:0.0694, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO ~700 km', band:'Visible photometry', purpose:'Ultra-precise photometry of known exoplanet hosts — measures true planet sizes', since:2019, color:0x7fffcf},
+  {name:'SPHEREx', img:'SPHEREx', wiki:'SPHEREx', agency:'NASA', kind:'leo', rDisp:1.16, periodD:0.0698, periodText:'≈100 min (sun-sync)', posText:'Sun-synchronous LEO', band:'Near-infrared (100 spectra)', purpose:'All-sky near-IR spectral map — water, organics, origin of the universe', since:2025, color:0xff7fd4},
+  {name:'Swift', img:'Swift', wiki:'Neil_Gehrels_Swift_Observatory', agency:'NASA / UK / ASI', kind:'leo', rDisp:1.19, periodD:0.0667, periodText:'≈96 min', posText:'LEO ~600 km', band:'γ-ray / X-ray / UV', purpose:'Gamma-ray burst tracker — slews to bursts within seconds', since:2004, color:0xcf7fff},
+  {name:'Fermi', img:'Fermi', wiki:'Fermi_Gamma-ray_Space_Telescope', agency:'NASA', kind:'leo', rDisp:1.22, periodD:0.0660, periodText:'≈95 min', posText:'LEO ~550 km', band:'Gamma rays', purpose:'Gamma-ray sky — pulsars, gamma-ray bursts, active galaxies', since:2008, color:0xffcf5f},
+  {name:'IXPE', img:'IXPE', wiki:'IXPE', agency:'NASA / ASI', kind:'leo', rDisp:1.25, periodD:0.0664, periodText:'95.6 min', posText:'Equatorial LEO ~550 km', band:'X-ray polarimetry', purpose:'First X-ray polarization mapper — black holes, neutron stars, pulsar wind nebulae', since:2021, color:0x7fd4ff},
+  {name:'NuSTAR', img:'NuSTAR', wiki:'NuSTAR', agency:'NASA / DLR', kind:'leo', rDisp:1.28, periodD:0.0660, periodText:'≈96 min', posText:'LEO ~550 km', band:'Hard X-ray (3–79 keV)', purpose:'First focusing hard X-ray telescope — black hole spin, coronae', since:2012, color:0xd4ff7f},
+  {name:'Einstein Probe', img:'EinsteinProbe', wiki:'Einstein_Probe', agency:'China CAS / ESA', kind:'leo', rDisp:1.31, periodD:0.0646, periodText:'≈93 min', posText:'LEO ~500 km', band:'Soft X-ray', purpose:'Wide-field X-ray transient discovery — tides torn stars, exotic transients', since:2024, color:0xffaf7f},
+  {name:'Hisaki', img:'Hisaki', wiki:'Hisaki_(satellite)', agency:'JAXA (Japan)', kind:'ellipse', rDisp:1.42, periodD:0.083, periodText:'≈2 h (highly elliptical)', posText:'Highly elliptical geocentric orbit', band:'Extreme UV', purpose:'UV spectroscopy of planets in our solar system — Jupiter & Saturn auroras, magnetospheres', since:2013, color:0xafd4ff},
+  {name:'XMM-Newton', img:'XMM', wiki:'XMM-Newton', agency:'ESA', kind:'ellipse', rDisp:1.58, periodD:2.0, periodText:'48 h', posText:'Highly elliptical orbit 7,000 × 114,000 km', band:'X-ray / UV-optical', purpose:'Highest X-ray collecting area ever flown — hot gas, black holes, galaxy clusters', since:1999, color:0x9eff7f},
+  {name:'Chandra', img:'Chandra', wiki:'Chandra_X-ray_Observatory', agency:'NASA', kind:'ellipse', rDisp:1.70, periodD:2.629, periodText:'63.1 h', posText:'Highly elliptical orbit ~16,000 × 191,000 km', band:'X-ray', purpose:'Sharpest X-ray imager — sub-arcsecond optics for supernova remnants & active galaxies', since:1999, color:0x7fffd4},
+  {name:'TESS', img:'TESS', wiki:'Transiting_Exoplanet_Survey_Satellite', agency:'NASA (MIT built)', kind:'tess', rDisp:0, periodD:13.7, periodText:'13.7 days (lunar-resonant)', posText:'Wide elliptical orbit — 0.63 of the Moon’s distance, as in reality', band:'Optical photometry', purpose:'All-sky transit survey — the leading exoplanet hunter since 2018', since:2018, color:0xff7f9e},
+  {name:'JWST', img:'JWST', wiki:'James_Webb_Space_Telescope', agency:'NASA / ESA / CSA', kind:'l2', haloOff:0, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Infrared (0.6–28 µm)', purpose:'Largest space telescope (6.5 m) — first galaxies, exoplanet atmospheres, star formation', since:2021, color:0xffd27f},
+  {name:'Euclid', img:'Euclid', wiki:'Euclid_(space_telescope)', agency:'ESA', kind:'l2', haloOff:1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 halo orbit — 1.5 million km anti-sunward', band:'Visible / near-IR', purpose:'Dark universe — weak lensing & 3D maps of 1.5 billion galaxies', since:2023, color:0xc79eff},
+  {name:'Roman', img:'Roman', wiki:'Nancy_Grace_Roman_Space_Telescope', agency:'NASA', kind:'l2', haloOff:-1.6, periodText:'1 year (co-orbits Earth)', posText:'Sun–Earth L2 — 1.5 million km anti-sunward', band:'Wide-field near-IR', purpose:'Infrared wide-field survey — microlensing exoplanets, dark energy (first images Dec 2026)', since:2026, color:0xff9e7f}
 ];
 var TELE_L2_DIST = (1.5e6/149597870.7)*AU*MOON_EXAG;     // L2 point — true ratio to the Moon (3.9×)
 var TELE_TESS_DIST = (242000/149597870.7)*AU*MOON_EXAG;  // TESS semi-major axis — 0.63 lunar distance
@@ -1212,10 +1218,15 @@ function flyToMoon(parentKey, name){
     if (t.kind === 'l2') scene.add(mesh); else earthB.group.add(mesh);
     t._mesh = mesh;
     var el = document.createElement('div');
-    el.className = 'bodylabel moonlabel';
-    el.textContent = t.name.toUpperCase();
-    el.style.color = '#'+t.color.toString(16).padStart(6,'0');
+    el.className = 'teleicon';
     el.title = 'Active space telescope — click for information';
+    var im = document.createElement('img');
+    im.src = 'assets/telescopes/' + t.img + '.jpg';
+    im.alt = t.name;
+    var nm = document.createElement('span');
+    nm.className = 'tname';
+    nm.textContent = t.name;
+    el.appendChild(im); el.appendChild(nm);
     el.addEventListener('click', function(ev){
       ev.stopPropagation();
       openTelePanel(t.name, true);
@@ -1868,12 +1879,14 @@ function renderTelePanel(){
     TELESCOPES.forEach(function(x){ if (x.name===selectedTele) t = x; });
     if (!t){ selectedTele = null; renderTelePanel(); return; }
     rows = [
+      ['Image', '<img class="teleimg" src="assets/telescopes/'+t.img+'.jpg" alt="'+t.name+'">'],
       ['Operator', t.agency],
       ['Operating since', t.since + ' → present (' + (new Date().getFullYear() - t.since) + ' yrs)'],
       ['Position', t.posText],
       ['Orbital period', t.periodText],
       ['Wavelength band', t.band],
-      ['Purpose', t.purpose]
+      ['Purpose', t.purpose],
+      ['Source', '<a href="https://en.wikipedia.org/wiki/'+t.wiki+'" target="_blank" rel="noopener">Wikipedia article →</a>']
     ];
   } else {
     rows = [
