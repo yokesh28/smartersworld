@@ -854,6 +854,78 @@ BODIES.forEach(function(b){
   byKey.Earth.group.add(byKey.Moon.orbitLine); // rides along with Earth
 })();
 
+/* ============================== Kuiper Belt ============================== */
+/* Based on NASA data: 30-50 AU from Sun, millions of icy objects, donut-shaped region
+   Source: https://science.nasa.gov/solar-system/kuiper-belt/facts */
+(function(){
+  var KUIPER_INNER = 30;  // AU - inner edge (Neptune's orbit)
+  var KUIPER_OUTER = 50;  // AU - outer edge of main belt
+  var KBO_COUNT = 2000;   // estimated cataloged objects (NASA says >2000)
+  
+  // Create particle system for Kuiper Belt objects
+  var positions = new Float32Array(KBO_COUNT * 3);
+  var colors = new Float32Array(KBO_COUNT * 3);
+  
+  for (var i = 0; i < KBO_COUNT; i++){
+    // Random distance between inner and outer edge
+    var distance = KUIPER_INNER + Math.random() * (KUIPER_OUTER - KUIPER_INNER);
+    
+    // Random angle (Kuiper Belt is roughly in ecliptic plane but with some inclination)
+    var theta = Math.random() * Math.PI * 2;
+    var phi = (Math.random() - 0.5) * 0.3;  // slight inclination spread
+    
+    // Convert to 3D coordinates (scaled down for visualization)
+    var scale = 0.15;  // Scale factor to make it visible
+    var r = distance * scale;
+    
+    positions[i*3]   = r * Math.cos(theta) * Math.cos(phi);
+    positions[i*3+1] = r * Math.sin(phi) * 0.5;  // Flatten vertically
+    positions[i*3+2] = r * Math.sin(theta) * Math.cos(phi);
+    
+    // Color: mostly gray/blue-white (icy objects), some reddish
+    var brightness = 0.3 + Math.random() * 0.4;
+    var isReddish = Math.random() < 0.3;  // 30% have reddish colors
+    
+    if (isReddish){
+      colors[i*3]   = brightness * 0.8;
+      colors[i*3+1] = brightness * 0.6;
+      colors[i*3+2] = brightness * 0.5;
+    } else {
+      colors[i*3]   = brightness * 0.7;
+      colors[i*3+1] = brightness * 0.8;
+      colors[i*3+2] = brightness * 1.0;
+    }
+  }
+  
+  var geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  
+  var material = new THREE.PointsMaterial({
+    size: 0.08 * renderer.getPixelRatio(),
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.6,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  
+  var kuiperBelt = new THREE.Points(geometry, material);
+  scene.add(kuiperBelt);
+  
+  // Add a subtle ring to show the extent
+  var ringGeo = new THREE.RingGeometry(KUIPER_INNER * 0.15, KUIPER_OUTER * 0.15, 64);
+  var ringMat = new THREE.MeshBasicMaterial({
+    color: 0x4466aa,
+    transparent: true,
+    opacity: 0.05,
+    side: THREE.DoubleSide
+  });
+  var ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI / 2;
+  scene.add(ring);
+})();
+
 /* ============================== ISS (International Space Station) ============================== */
 /* ISS visualization with realistic structure */
 var issGroup = new THREE.Group();
