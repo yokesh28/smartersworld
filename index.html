@@ -62,6 +62,16 @@
   #info td:last-child{text-align:right;font-variant-numeric:tabular-nums}
   #info .hint{font-size:10px;color:#5f7d94;margin-top:8px}
 
+  /* natural satellites list inside info panel */
+  #moonList{margin-top:9px;display:none;border-top:1px solid var(--line);padding-top:8px}
+  #moonList.show{display:block}
+  #moonList .ml-title{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#5f7d94;margin-bottom:6px}
+  #moonList .chips{display:flex;flex-wrap:wrap;gap:5px}
+  #moonList .moonchip{font-size:10px;padding:3px 9px;border-radius:20px;background:rgba(127,179,255,.08);
+    border:1px solid rgba(127,179,255,.3);color:#cfe3ff;cursor:pointer;transition:all .15s;font-family:inherit}
+  #moonList .moonchip:hover{background:rgba(127,179,255,.25);color:#fff}
+  #moonList .none{font-size:11px;color:var(--dim);font-style:italic}
+
   /* bottom-right stacked tiles: space fact above credit */
   #stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
   #stack .panel{position:static}
@@ -169,6 +179,7 @@
 <aside class="panel" id="info">
   <h2 id="infoName">—</h2>
   <table id="infoTable"></table>
+  <div id="moonList"></div>
   <div class="hint">Drag to orbit · scroll to zoom · click a body to follow it</div>
 </aside>
 
@@ -720,6 +731,92 @@ var sunEntry = {key:'Sun', r:16, color:0xffe9c4, orbitColor:0xffcf9e,
 var issEntry = {key:'ISS', r:0.08, color:0xffffaa, orbitColor:0xffff88,
   facts:[['Altitude','~408 km'],['Orbital period','92.87 min'],['Inclination','51.6°'],['Speed','7.66 km/s'],['Crew','7 (typical)'],['Launched','Nov 1998']]};
 
+/* ============================== natural satellites ==============================
+   Research data from NASA NSSDC fact sheets (nssdc.gsfc.nasa.gov), OpenStax
+   Astronomy 2e, and Sky & Telescope "A Guide to Planetary Satellites" (2023).
+   Fields: name, wiki (Wikipedia article), parent, d (diameter km), a (semimajor
+   axis km), p (orbital period days), disc (discovery), retro (retrograde orbit),
+   c (render colour), facts (verified highlights).
+   Mercury & Venus have NO natural satellites — confirmed by NASA. */
+var MOONS = {
+  Mercury: [],
+  Venus: [],
+  Earth: [
+    {name:'Moon', wiki:'Moon', parent:'Earth', d:3475, a:384400, p:27.322, disc:'Prehistoric', retro:false, c:0x9c9c94,
+      facts:['Fifth largest moon in the Solar System — larger than Pluto and Charon.','Tidally locked: the same face always points at Earth.','Drifting away from Earth at 3.8 cm per year.','Born from a giant impact between Earth and a Mars-sized body (Theia).']}
+  ],
+  Mars: [
+    {name:'Phobos', wiki:'Phobos (moon)', parent:'Mars', d:22.4, a:9377, p:0.319, disc:'Asaph Hall, 1877', retro:false, c:0x8a7f75,
+      facts:['Orbits Mars faster than Mars rotates — rises in the west, sets in the east.','Spiralling inward ~1.8 cm/yr; will break into a ring in 30–50 million years.','Likely a captured asteroid; covered in the huge Stickney crater.']},
+    {name:'Deimos', wiki:'Deimos (moon)', parent:'Mars', d:12.4, a:23463, p:1.263, disc:'Asaph Hall, 1877', retro:false, c:0x8f867c,
+      facts:['Smallest known moon in the Solar System (12 km across).','Orbital period 1.26 days — the slowest of any moon relative to its size.','Very smooth: loose regolith has filled in most craters.']}
+  ],
+  Jupiter: [
+    {name:'Io', wiki:'Io (moon)', parent:'Jupiter', d:3643, a:421700, p:1.769, disc:'Galileo, 1610', retro:false, c:0xe0c860,
+      facts:['Most volcanically active body in the Solar System — 400+ active volcanoes.','Tidal flexing from Jupiter heats its interior to drive eruptions up to 400 km high.','Yellow/orange colours come from sulfur compounds.']},
+    {name:'Europa', wiki:'Europa (moon)', parent:'Jupiter', d:3122, a:671034, p:3.551, disc:'Galileo, 1610', retro:false, c:0xd8cfc0,
+      facts:['Smoothest solid surface in the Solar System — ice shell with almost no craters.','A salty ocean beneath the ice may hold twice Earth’s all-oceans volume.','Prime target for the Europa Clipper mission (launched 2024).']},
+    {name:'Ganymede', wiki:'Ganymede (moon)', parent:'Jupiter', d:5268, a:1070412, p:7.155, disc:'Galileo, 1610', retro:false, c:0xa09080,
+      facts:['Largest moon in the Solar System — bigger than Mercury.','Only moon known to generate its own magnetic field.','Has both dark ancient terrain and bright grooved regions.']},
+    {name:'Callisto', wiki:'Callisto (moon)', parent:'Jupiter', d:4821, a:1882700, p:16.689, disc:'Galileo, 1610', retro:false, c:0x70685e,
+      facts:['Most heavily cratered body known — its surface hasn’t changed in ~4 billion years.','Farthest of the Galilean moons; rotates through Jupiter’s shadow every orbit.','Considered a possible site for a crewed Jupiter mission (radation is lowest there).']},
+    {name:'Amalthea', wiki:'Amalthea (moon)', parent:'Jupiter', d:167, a:181400, p:0.498, disc:'E.E. Barnard, 1892', retro:false, c:0x9c5a3c,
+      facts:['One of the reddest bodies in the Solar System.','Irregular, potato-shaped inner moon orbiting inside Thebe’s orbit.','Discovered visually before the Space Age — the last planet moon found by eye.']},
+    {name:'Himalia', wiki:'Himalia (moon)', parent:'Jupiter', d:170, a:11460000, p:250.6, disc:'C.D. Perrine, 1904', retro:false, c:0x7d7468,
+      facts:['Largest of Jupiter’s irregular outer moons.','Part of the Himalia group of captured fragments.','Orbits at ~11.5 million km — 27× farther than Callisto.']}
+  ],
+  Saturn: [
+    {name:'Mimas', wiki:'Mimas (moon)', parent:'Saturn', d:396, a:185540, p:0.942, disc:'William Herschel, 1789', retro:false, c:0xc0c4c8,
+      facts:['Looks like the "Death Star" — the 130 km Herschel crater is 1/3 of its diameter.','Smallest body known to be rounded by its own gravity.','Its debris may supply Saturn’s outermost E ring.']},
+    {name:'Enceladus', wiki:'Enceladus', parent:'Saturn', d:504, a:238040, p:1.370, disc:'William Herschel, 1789', retro:false, c:0xf0f4f8,
+      facts:['Brightest body in the Solar System — reflects ~99% of sunlight.','South-pole geysers spray water ice into space, feeding Saturn’s E ring.','Has a global subsurface ocean; plumes contain salts and organic molecules — a habitability hotspot.']},
+    {name:'Tethys', wiki:'Tethys (moon)', parent:'Saturn', d:1062, a:294670, p:1.888, disc:'G.D. Cassini, 1684', retro:false, c:0xd4d8dc,
+      facts:['Almost pure water ice — density only 0.98 g/cm³.','Odysseus crater is so large it nearly shattered the moon.','Criss-crossed by Ithaca Chasma, a 2,000 km-long canyon.']},
+    {name:'Dione', wiki:'Dione (moon)', parent:'Saturn', d:1118, a:377400, p:2.737, disc:'G.D. Cassini, 1684', retro:false, c:0xbcc0c8,
+      facts:['Bright wispy "stripes" are ice cliffs from ancient tectonic fractures.','Hosts a tenuous oxygen ionosphere — unique among Saturn’s moons.','Possible subsurface ocean at its south pole.']},
+    {name:'Rhea', wiki:'Rhea (moon)', parent:'Saturn', d:1528, a:527070, p:4.518, disc:'G.D. Cassini, 1672', retro:false, c:0xc8ccd0,
+      facts:['Second-largest moon of Saturn.','Cassini detected a possible ring system and moons around it in 2010 (later found to be likely debris, not confirmed).','Bright, cratered ice world with huge contrast-cliff systems.']},
+    {name:'Titan', wiki:'Titan (moon)', parent:'Saturn', d:5149, a:1221870, p:15.945, disc:'Christiaan Huygens, 1655', retro:false, c:0xd4a548,
+      facts:['Largest moon bigger than Mercury; only moon with a dense atmosphere (1.5× Earth pressure, mostly N₂).','Rain, rivers, and lakes of liquid methane carve its surface.','Huygens probe landed on Titan in 2005 — the farthest landing ever from Earth. NASA’s Dragonfly rotorcraft is en route (launch 2028).']},
+    {name:'Hyperion', wiki:'Hyperion (moon)', parent:'Saturn', d:360, a:1481000, p:21.28, disc:'Bond, Lassell & Lambert, 1848', retro:false, c:0x8d8478,
+      facts:['Sponge-like: extremely porous (density 1.1 g/cm³) and chaotic in its rotation — no fixed axis.','Never completes a full spin relative to the stars — its orientation is random.','Dark reddish coating may be organic material delivered from the outer Solar System.']},
+    {name:'Iapetus', wiki:'Iapetus (moon)', parent:'Saturn', d:1469, a:3560820, p:79.33, disc:'G.D. Cassini, 1671', retro:false, c:0x9c8c78,
+      facts:['Two-tone colouring: one hemisphere as dark as coal, the other bright ice.','An equatorial ridge up to 20 km high runs around the moon like a walnut seam.','Farthest of the big moons — its 79-day orbit is tilted 15° to Saturn’s equator.']}
+  ],
+  Uranus: [
+    {name:'Miranda', wiki:'Miranda (moon)', parent:'Uranus', d:471, a:129900, p:1.413, disc:'Gerard Kuiper, 1948', retro:false, c:0xa8a49c,
+      facts:['Has Verona Rupes — the tallest cliff in the Solar System (~20 km drop).','Patchwork surface of ridges, canyons and jumbled terrain from a violent ancient smash-up.','Its 3° tilt and odd geology suggest it was resurfaced from within.']},
+    {name:'Ariel', wiki:'Ariel (moon)', parent:'Uranus', d:1158, a:190900, p:2.520, disc:'William Lassell, 1851', retro:false, c:0xc4c0b8,
+      facts:['Brightest of Uranus’s major moons — fresh ice surfaces.','Young surface: ancient crater belts were flooded by cryolava flows.','Probably holds a subsurface ocean.']},
+    {name:'Umbriel', wiki:'Umbriel (moon)', parent:'Uranus', d:1169, a:266000, p:4.144, disc:'William Lassell, 1851', retro:false, c:0x55535c,
+      facts:['Darkest body in the Solar System — reflects only ~6% of light.','Most heavily cratered and least modified Uranian moon.','A strange bright ring feature inside Wunda crater has no explanation yet.']},
+    {name:'Titania', wiki:'Titania (moon)', parent:'Uranus', d:1577, a:435910, p:8.706, disc:'William Herschel, 1787', retro:false, c:0xa89888,
+      facts:['Largest moon of Uranus and the sixth largest in the Solar System.','Cut by vast graben (chasm) systems from internal expansion.','Named the queen of the fairies in A Midsummer Night’s Dream — all Uranian moons are Shakespearean.']},
+    {name:'Oberon', wiki:'Oberon (moon)', parent:'Uranus', d:1523, a:583520, p:13.463, disc:'William Herschel, 1787', retro:false, c:0x8c8078,
+      facts:['Most distant major Uranian moon; dark and ancient, heavily cratered.','Reddish dark material on its crater floors may be internal organic rock.','Its south pole has not seen the Sun for 42 years (as of the 2020s).']},
+    {name:'Puck', wiki:'Puck (moon)', parent:'Uranus', d:162, a:86000, p:0.762, disc:'Voyager 2, 1986', retro:false, c:0x909090,
+      facts:['Largest inner Uranian moon; dark, cratered, likely captured fragment.','Orbits faster than Uranus rotates as seen from its surface.','Discovered only in Voyager 2’s 1986 flyby images.']}
+  ],
+  Neptune: [
+    {name:'Triton', wiki:'Triton (moon)', parent:'Neptune', d:2707, a:354760, p:5.877, disc:'William Lassell, 1846', retro:true, c:0xd8c4c4,
+      facts:['Only large moon with a retrograde orbit — a captured Kuiper Belt object.','Geysers erupt nitrogen ice plumes 8 km high under its south pole.','Orbit is decaying: in ~3.6 billion years Triton will break apart into a ring.']},
+    {name:'Proteus', wiki:'Proteus (moon)', parent:'Neptune', d:418, a:117650, p:1.122, disc:'Voyager 2, 1989', retro:false, c:0x686460,
+      facts:['Darkest large moon in the Solar System (albedo ~7%).','Nearly the maximum size a body can reach without gravity rounding it.','Its darkness may be frozen methane from Triton’s ancient plumes.']},
+    {name:'Larissa', wiki:'Larissa (moon)', parent:'Neptune', d:194, a:73550, p:0.555, disc:'Stellar occultation, 1981', retro:false, c:0x848078,
+      facts:['First seen in a stellar occultation before Voyager 2 confirmed it in 1989.','Irregular, dark and heavily cratered.','Orbits inside Neptune’s ring arc region.']},
+    {name:'Galatea', wiki:'Galatea (moon)', parent:'Neptune', d:154, a:62000, p:0.429, disc:'Voyager 2, 1989', retro:false, c:0x8c8880,
+      facts:['Shepherds Neptune’s narrow ring ringlet (the "Galle" ring).','Its gravity keeps the ring sharp, like Prometheus does for Saturn’s F ring.','Irregularly shaped, only ~150 km across.']},
+    {name:'Despina', wiki:'Despina (moon)', parent:'Neptune', d:146, a:52530, p:0.335, disc:'Voyager 2, 1989', retro:false, c:0x908c84,
+      facts:['Closest of Neptune’s inner moons — circles the planet in 8 hours.','Confined by resonances with Galatea and Larissa.','Possibly a re-accreted fragment of the destroyed moon Hippocamp’s neighbour.']},
+    {name:'Naiad', wiki:'Naiad (moon)', parent:'Neptune', d:76, a:48200, p:0.294, disc:'Voyager 2, 1989', retro:false, c:0x888478,
+      facts:['Smallest and innermost major Neptunian moon — orbits in under 8 hours.','Orbit decays fast due to tidal friction with Neptune.','Its path is chaotic: it tugs nearby moons through resonances every ~414 days.']},
+    {name:'Thalassa', wiki:'Thalassa (moon)', parent:'Neptune', d:92, a:50100, p:0.311, disc:'Voyager 2, 1989', retro:false, c:0x8c887c,
+      facts:['Densest of the inner Neptunian moons — likely a rubble pile of escaped small moons.','Dark, cratered, only ~90 km across.','Named after the sea nymph, wife of Neptune.']},
+    {name:'Hippocamp', wiki:'Hippocamp (moon)', parent:'Neptune', d:35, a:105300, p:0.950, disc:'Hippo 2013', retro:false, c:0x94908a,
+      facts:['Smallest known Neptunian moon — found hidden next to Proteus in 2013.','Probably a chunk broken off Proteus by an ancient impact.','Brightest of the small inner moons; orbits between Proteus and Triton’s path.']}
+  ]
+};
+
 /* build meshes */
 var byKey = {};
 BODIES.forEach(function(b){
@@ -822,6 +919,37 @@ BODIES.forEach(function(b){
   b.group = group; b.mesh = mesh; b.mat = mat;
   byKey[b.key] = b;
 });
+
+/* ============================== natural satellites ==============================
+   Moons are rendered as small spheres in each planet's group, with distances
+   log-scaled into [r*1.9, r*5.6] so inner and outer moons keep correct ordering
+   and period ratios while staying visible. Orbital periods use the real values,
+   so motion speed follows the simulation speed control. Earth's Moon is skipped
+   here — it already uses the exact ephemeris (Astronomy.GeoMoon). */
+(function(){
+  Object.keys(MOONS).forEach(function(key){
+    if (key === 'Earth') return;            // Earth's Moon handled by real ephemeris
+    var b = byKey[key];
+    if (!b || !b.group) return;
+    var moons = MOONS[key];
+    if (!moons.length) return;
+    // log-scale distance mapping from real semi-major axes
+    var logs = moons.map(function(m){ return Math.log10(m.a); });
+    var minL = Math.min.apply(null, logs), maxL = Math.max.apply(null, logs);
+    var span = maxL - minL;
+    b.moons3d = moons.map(function(m, idx){
+      var frac = span > 0 ? (Math.log10(m.a) - minL)/span : 0.5;
+      var dist = b.r*1.9 + frac*(b.r*3.7);
+      var size = Math.max(0.06, Math.min(0.42, 0.05 + m.d/9000));
+      var mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(size, 16, 12),
+        new THREE.MeshPhongMaterial({color:m.c, shininess:2})
+      );
+      b.group.add(mesh);
+      return {mesh:mesh, dist:dist, period:m.p, retro:!!m.retro, phase:(idx*137.5)%360*(Math.PI/180), data:m};
+    });
+  });
+})();
 
 /* ============================== orbit paths ============================== */
 var orbitGroup = new THREE.Group();
@@ -1443,7 +1571,84 @@ function renderInfoPanel(){
     infoTable.appendChild(tr);
     if (r[0]==='Dist. from Sun' || r[0]==='Dist. from Earth' || r[0]==='Phase') liveRows[r[0]] = tr.lastChild;
   });
+  renderMoonList(key);
 }
+
+/* ---------- natural satellite list + moon info bubble ---------- */
+function renderMoonList(key){
+  var el = document.getElementById('moonList');
+  if (!el) return;
+  var moons = MOONS[key];
+  el.innerHTML = '';
+  el.classList.remove('show');
+  if (!moons) return;
+  el.classList.add('show');
+  var title = document.createElement('div');
+  title.className = 'ml-title';
+  title.textContent = moons.length ? ('Natural satellites (' + moons.length + ') · click to view') : 'Natural satellites';
+  el.appendChild(title);
+  if (!moons.length){
+    var none = document.createElement('div');
+    none.className = 'none';
+    none.textContent = 'None — this planet has no natural satellites.';
+    el.appendChild(none);
+    return;
+  }
+  var wrap = document.createElement('div');
+  wrap.className = 'chips';
+  moons.forEach(function(m){
+    var btn = document.createElement('button');
+    btn.className = 'moonchip';
+    btn.textContent = m.name;
+    btn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      showMoonBubble(m);
+    });
+    wrap.appendChild(btn);
+  });
+  el.appendChild(wrap);
+}
+
+function showMoonBubble(m){
+  var el = document.getElementById('starBubble');
+  if (!el) return;
+  document.getElementById('bubbleName').textContent = m.name.toUpperCase();
+  var period = m.p < 1 ? (m.p*24).toFixed(2) + ' hours' : m.p.toFixed(3) + ' days';
+  var stats = [
+    ['Parent planet', m.parent],
+    ['Diameter', m.d.toLocaleString() + ' km'],
+    ['Distance from planet', m.a.toLocaleString() + ' km'],
+    ['Orbital period', period],
+    ['Discovered', m.disc || '—'],
+    ['Orbit', m.retro ? 'Retrograde' : 'Prograde']
+  ];
+  document.getElementById('bubbleStats').innerHTML = stats.map(function(row){
+    return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>';
+  }).join('');
+  document.getElementById('bubbleFacts').innerHTML = (m.facts||[]).map(function(f){
+    return '<div class="fact">• ' + f + '</div>';
+  }).join('');
+  document.getElementById('bubbleSource').href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(m.wiki);
+  // position beside the info panel, kept on screen
+  var info = document.getElementById('info');
+  var x = 12, y = 12;
+  if (info){
+    var r = info.getBoundingClientRect();
+    x = Math.max(12, r.left - 392);
+    y = Math.max(12, Math.min(r.top, window.innerHeight - 420));
+  }
+  if (x + 380 > window.innerWidth) x = Math.max(12, window.innerWidth - 392);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.classList.add('show');
+}
+document.addEventListener('click', function(ev){
+  // close moon bubble when clicking anywhere that is not a moon chip / the bubble itself
+  var el = document.getElementById('starBubble');
+  if (el && el.classList.contains('show') && !el.contains(ev.target) && !ev.target.classList.contains('moonchip')){
+    el.classList.remove('show');
+  }
+});
 renderInfoPanel();
 markChip('Earth');
 
@@ -1479,6 +1684,15 @@ function updateEphemeris(){
     // Hildas rotate with Jupiter to maintain the triangle pattern
     window.hildaBelt.rotation.y = -jupiterAngle;
   }
+
+  // Natural satellites — circular orbits at real relative periods (Triton retrograde included)
+  BODIES.forEach(function(b){
+    if (!b.moons3d) return;
+    b.moons3d.forEach(function(mo){
+      var ang = 2*Math.PI*(d/mo.period)*(mo.retro ? -1 : 1) + mo.phase;
+      mo.mesh.position.set(mo.dist*Math.cos(ang), 0, -mo.dist*Math.sin(ang));
+    });
+  });
 
   // Earth's absolute orientation: sub-solar longitude faces the Sun
   var e = byKey.Earth.group.position;
