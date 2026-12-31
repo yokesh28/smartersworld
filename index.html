@@ -62,7 +62,7 @@
 
   .panel{position:absolute;background:var(--panel);border:1px solid var(--line);
     border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    box-shadow:0 6px 28px rgba(0,0,0,.45);z-index:5}
+    box-shadow:0 6px 28px rgba(0,0,0,.45);z-index:6}
 
   /* top-left title */
   #title{top:14px;left:14px;padding:12px 18px;max-width:340px}
@@ -94,7 +94,7 @@
 
   /* left body navigator */
   #nav{top:42%;left:14px;transform:translateY(-50%);padding:8px;display:flex;flex-direction:column;gap:5px;
-    max-height:calc(100vh - 420px);overflow-y:auto;z-index:6}
+    max-height:calc(100vh - 420px);overflow-y:auto;z-index:7}
   #nav button{text-align:left;min-width:104px;display:flex;align-items:center;gap:8px}
   #nav .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 6px currentColor}
 
@@ -124,9 +124,11 @@
   .bodylabel.moonlabel{font-size:9px;opacity:.85}
   .bodylabel.moonlabel::after{width:3px;height:3px}
   /* telescope name labels floating above the 3D models */
-  .teleicon{position:absolute;transform:translate(-50%,-140%);cursor:pointer;z-index:4;user-select:none}
+  .teleicon{position:absolute;transform:translate(-50%,-140%);cursor:pointer;z-index:5;user-select:none;
+    pointer-events:auto;padding:5px 7px;min-width:28px;min-height:22px}
   .teleicon .tname{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#9fc3e8;text-shadow:0 1px 3px #000,0 0 6px #000}
-  .teleicon:hover .tname{color:#fff}
+  .teleicon:hover .tname,.teleicon:focus .tname{color:#fff}
+  .teleicon:focus{outline:1px solid rgba(159,195,232,.7);outline-offset:1px}
   #infoTable .teleimg{width:132px;border-radius:8px;display:block;margin:2px 0;border:1px solid var(--line)}
 
   /* bottom-right stacked tiles: space fact above credit */
@@ -186,6 +188,12 @@
   #telescopeTracker .agency{color:var(--dim);font-size:9.5px}
   #telescopeTracker .years{color:var(--dim);font-size:9.5px;white-space:nowrap}
   #telescopeTracker .purpose{color:var(--txt);line-height:1.4}
+  #telescopeTracker .hint{font-size:10px;color:#5f7d94;margin:-2px 0 8px;line-height:1.4}
+  #telescopeTracker tr.telejump-row{cursor:pointer}
+  #telescopeTracker tr.telejump-row:hover td{background:rgba(127,179,255,.12)}
+  #telescopeTracker .telejump{background:none;border:none;padding:0;color:var(--accent2);font:inherit;font-weight:700;
+    cursor:pointer;text-align:left}
+  #telescopeTracker .telejump:hover,#telescopeTracker .telejump:focus{color:#fff;text-decoration:underline;background:none}
   #telescopeToggle{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:7;
     background:var(--panel);border:1px solid var(--line);border-right:none;border-radius:8px 0 0 8px;
     padding:12px 8px;cursor:pointer;writing-mode:vertical-rl;text-orientation:mixed;font-size:11px;
@@ -333,6 +341,7 @@
   <h2>Space Telescope Status Tracker <button class="close" id="telescopeClose" type="button" aria-label="Close telescope tracker">×</button></h2>
   <div class="section">
     <h3>✅ Currently Operational</h3>
+    <p class="hint">Click a telescope name to fly to it in the 3D view.</p>
     <table id="activeTelescopes"><thead><tr><th>Telescope</th><th>Agency</th><th>Launch</th><th>Purpose</th><th>Lifespan</th></tr></thead><tbody><tr><td><strong>Hubble Space Telescope</strong></td><td class="agency">NASA / ESA</td><td class="years">1990</td><td class="purpose">UV, optical, near-infrared — deep fields, exoplanet atmospheres, dark energy</td><td class="years">36+ years</td></tr><tr><td><strong>James Webb Space Telescope</strong></td><td class="agency">NASA / ESA / CSA</td><td class="years">2021</td><td class="purpose">Infrared — earliest galaxies, exoplanet atmospheres, star formation</td><td class="years">5 years</td></tr><tr><td><strong>Chandra X-ray Observatory</strong></td><td class="agency">NASA</td><td class="years">1999</td><td class="purpose">X-ray — black holes, supernova remnants, hot cosmic gas</td><td class="years">27 years</td></tr><tr><td><strong>Euclid</strong></td><td class="agency">ESA</td><td class="years">2023</td><td class="purpose">Visible/near-infrared — dark matter, dark energy, galaxy evolution</td><td class="years">3 years</td></tr><tr><td><strong>TESS</strong></td><td class="agency">NASA</td><td class="years">2018</td><td class="purpose">Optical — transiting exoplanets around nearby stars</td><td class="years">8 years</td></tr><tr><td><strong>XMM-Newton</strong></td><td class="agency">ESA</td><td class="years">1999</td><td class="purpose">X-ray — black holes, neutron stars, galaxy clusters</td><td class="years">27 years</td></tr><tr><td><strong>Fermi Gamma-ray Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2008</td><td class="purpose">Gamma-ray — gamma-ray bursts, pulsars, active galaxies</td><td class="years">18 years</td></tr><tr><td><strong>SPHEREx</strong></td><td class="agency">NASA</td><td class="years">2025</td><td class="purpose">Near-infrared — all-sky spectral survey, cosmic origins</td><td class="years">1 year</td></tr><tr><td><strong>XRISM</strong></td><td class="agency">JAXA / NASA</td><td class="years">2023</td><td class="purpose">X-ray spectroscopy — hot gas in galaxy clusters</td><td class="years">3 years</td></tr><tr><td><strong>NuSTAR</strong></td><td class="agency">NASA</td><td class="years">2012</td><td class="purpose">Hard X-ray — black holes, supernova remnants, magnetars</td><td class="years">14 years</td></tr><tr><td><strong>IXPE</strong></td><td class="agency">NASA / ASI</td><td class="years">2021</td><td class="purpose">X-ray polarimetry — magnetic fields around compact objects</td><td class="years">5 years</td></tr><tr><td><strong>Roman Space Telescope</strong></td><td class="agency">NASA</td><td class="years">2026</td><td class="purpose">Near-infrared — dark energy, exoplanets, wide-field surveys</td><td class="years">0 years (commissioning)</td></tr><tr><td><strong>Aditya-L1</strong></td><td class="agency">ISRO</td><td class="years">2023</td><td class="purpose">Solar observation — Sun’s corona, solar wind</td><td class="years">3 years</td></tr><tr><td><strong>Insight-HXMT</strong></td><td class="agency">CNSA / CAS</td><td class="years">2017</td><td class="purpose">X-ray — black holes, neutron stars, China’s first X-ray telescope</td><td class="years">9 years</td></tr><tr><td><strong>AstroSat</strong></td><td class="agency">ISRO</td><td class="years">2015</td><td class="purpose">UV, X-ray — India’s first multi-wavelength space telescope</td><td class="years">11 years</td></tr><tr><td><strong>Parker Solar Probe</strong></td><td class="agency">NASA</td><td class="years">2018</td><td class="purpose">Solar corona — closest approach to the Sun</td><td class="years">8 years</td></tr><tr><td><strong>Solar Orbiter</strong></td><td class="agency">ESA / NASA</td><td class="years">2020</td><td class="purpose">Solar polar regions, solar wind, magnetic field</td><td class="years">6 years</td></tr><tr><td><strong>SOHO</strong></td><td class="agency">ESA / NASA</td><td class="years">1995</td><td class="purpose">Solar observation — solar atmosphere, helioseismology</td><td class="years">31 years</td></tr><tr><td><strong>ACE</strong></td><td class="agency">NASA</td><td class="years">1997</td><td class="purpose">Solar wind — space weather early warning</td><td class="years">29 years</td></tr><tr><td><strong>Hinode</strong></td><td class="agency">JAXA / NASA / UK</td><td class="years">2006</td><td class="purpose">Solar magnetic fields, chromosphere, corona</td><td class="years">20 years</td></tr><tr><td><strong>Solar Dynamics Observatory</strong></td><td class="agency">NASA</td><td class="years">2010</td><td class="purpose">Solar imagery — 12-second cadence, full-disk Sun</td><td class="years">16 years</td></tr><tr><td><strong>DAMPE (Wukong)</strong></td><td class="agency">CAS</td><td class="years">2015</td><td class="purpose">Cosmic rays, gamma-ray — dark matter search</td><td class="years">11 years</td></tr><tr><td><strong>Spektr-RG</strong></td><td class="agency">Roskosmos / DLR</td><td class="years">2019</td><td class="purpose">X-ray — galaxy clusters, supermassive black holes</td><td class="years">7 years</td></tr><tr><td><strong>CHEOPS</strong></td><td class="agency">ESA</td><td class="years">2019</td><td class="purpose">Exoplanet characterization — sizes of known planets</td><td class="years">7 years</td></tr><tr><td><strong>Proba-3</strong></td><td class="agency">ESA</td><td class="years">2024</td><td class="purpose">Solar corona — artificial eclipse via formation flying</td><td class="years">2 years</td></tr><tr><td><strong>SVOM</strong></td><td class="agency">CNSA / CNES</td><td class="years">2024</td><td class="purpose">Gamma-ray bursts — China-France collaboration</td><td class="years">2 years</td></tr><tr><td><strong>XPoSat</strong></td><td class="agency">ISRO</td><td class="years">2024</td><td class="purpose">X-ray polarimetry — cosmic X-ray sources</td><td class="years">2 years</td></tr><tr><td><strong>Einstein Probe</strong></td><td class="agency">CNSA / ESA / MPE</td><td class="years">2024</td><td class="purpose">X-ray transient detection — wide-field lobster-eye optics</td><td class="years">2 years</td></tr><tr><td><strong>ASO-S (Kuafu-1)</strong></td><td class="agency">CAS</td><td class="years">2022</td><td class="purpose">Solar observation — China’s first solar telescope</td><td class="years">4 years</td></tr><tr><td><strong>IMAP</strong></td><td class="agency">NASA</td><td class="years">2025</td><td class="purpose">Heliosphere boundary — solar wind interaction</td><td class="years">1 year</td></tr><tr><td><strong>Pandora</strong></td><td class="agency">NASA</td><td class="years">2026</td><td class="purpose">Exoplanet atmospheres — starspot contamination removal</td><td class="years">0 years</td></tr></tbody></table>
   </div>
   <div class="section">
@@ -349,10 +358,10 @@
   <h3>How to use the orrery</h3>
   <ul>
     <li>Drag to orbit the view and scroll to zoom.</li>
-    <li>Click a planet, moon, label, or the left-hand chips to fly to that body and follow it.</li>
+    <li>Click a planet, moon, label, telescope name, or the left-hand chips to fly to that body and follow it.</li>
     <li>Use LIVE to return to the current time, or pick a date and change the speed from real-time to one week per second.</li>
     <li>Toggle orbits, labels, stars, and Earth’s country borders from the bottom controls.</li>
-    <li>Open Telescopes to see operational and retired space observatories.</li>
+    <li>Open Telescopes to see operational and retired space observatories. Click a listed telescope that is in the 3D view to fly to it.</li>
   </ul>
   <h3>Bodies in the model</h3>
   <ul>
@@ -1322,14 +1331,22 @@ function buildTelescopeModel(name){
     t._mesh = mesh;
     var el = document.createElement('div');
     el.className = 'teleicon';
-    el.title = 'Active space telescope — click for information';
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.title = 'Zoom to ' + t.name;
+    el.setAttribute('aria-label', 'Zoom to ' + t.name);
     var nm = document.createElement('span');
     nm.className = 'tname';
     nm.textContent = t.name;
     el.appendChild(nm);
-    el.addEventListener('click', function(ev){
+    function zoomToThis(ev){
+      ev.preventDefault();
       ev.stopPropagation();
       openTelePanel(t.name, true);
+    }
+    el.addEventListener('click', zoomToThis);
+    el.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter' || ev.key === ' ') zoomToThis(ev);
     });
     document.body.appendChild(el);
     t._label = el;
@@ -2119,7 +2136,9 @@ function openTelePanel(name, fly){
 function flyToTele(name){
   var t = null;
   TELESCOPES.forEach(function(x){ if (x.name===name) t = x; });
-  if (!t || !t._mesh || !t._mesh.visible) return;
+  if (!t || !t._mesh) return;
+  if (!t._mesh.visible && t._live) t._mesh.visible = true;
+  if (!t._mesh.visible) return;
   var target = new THREE.Vector3();
   t._mesh.getWorldPosition(target);
   var dir = camera.position.clone().sub(controls.target);
@@ -2129,6 +2148,88 @@ function flyToTele(name){
   var endPos = target.clone().add(dir.multiplyScalar(1.7));
   tween = {t0:performance.now(), dur:900, fromPos:camera.position.clone(), toPos:endPos, fromTarget:controls.target.clone(), toTarget:target.clone(), key:'tele:'+name};
   followKey = null;
+}
+function blockingUiRects(){
+  var out = [];
+  ['title','clock','nav','info','controls','stack','telescopeToggle','aboutToggle'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) return;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    var r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push(r);
+  });
+  ['telescopeTracker','aboutPanel','starBubble'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) return;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    var r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push(r);
+  });
+  return out;
+}
+function keepTeleLabelClear(el){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  for (var pass=0; pass<8; pass++){
+    var box = el.getBoundingClientRect();
+    var hit = null;
+    var uis = blockingUiRects();
+    for (var i=0;i<uis.length;i++){
+      var u = uis[i];
+      if (!(box.right+4 < u.left || box.left-4 > u.right || box.bottom+4 < u.top || box.top-4 > u.bottom)){ hit = u; break; }
+    }
+    if (!hit) break;
+    var moves = [
+      {dx:0, dy: hit.top - 6 - box.bottom},
+      {dx:0, dy: hit.bottom + 6 - box.top},
+      {dx: hit.left - 6 - box.right, dy:0},
+      {dx: hit.right + 6 - box.left, dy:0}
+    ];
+    var best = null;
+    moves.forEach(function(m){
+      var left = box.left + m.dx, right = box.right + m.dx, top = box.top + m.dy, bottom = box.bottom + m.dy;
+      if (left < 4 || right > vw-4 || top < 4 || bottom > vh-4) return;
+      var cost = Math.abs(m.dx)+Math.abs(m.dy);
+      if (!best || cost < best.cost) best = {dx:m.dx, dy:m.dy, cost:cost};
+    });
+    if (!best) break;
+    el.style.left = (parseFloat(el.style.left)+best.dx).toFixed(1)+'px';
+    el.style.top = (parseFloat(el.style.top)+best.dy).toFixed(1)+'px';
+  }
+}
+function separateTeleLabels(){
+  var vis = [];
+  TELESCOPES.forEach(function(t){
+    if (t._label && t._label.style.display !== 'none') vis.push(t._label);
+  });
+  vis.sort(function(a,b){ return parseFloat(a.style.top) - parseFloat(b.style.top); });
+  for (var pass=0; pass<14; pass++){
+    var moved = false;
+    for (var i=0;i<vis.length;i++){
+      var a = vis[i].getBoundingClientRect();
+      for (var j=i+1;j<vis.length;j++){
+        var b = vis[j].getBoundingClientRect();
+        if (a.right+4 < b.left || a.left-4 > b.right || a.bottom+4 < b.top || a.top-4 > b.bottom) continue;
+        var push = a.bottom + 5 - b.top;
+        if (push < 5) push = 5;
+        vis[j].style.top = (parseFloat(vis[j].style.top) + push).toFixed(1)+'px';
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  vis.forEach(function(el){
+    keepTeleLabelClear(el);
+    var box = el.getBoundingClientRect();
+    var cx = (box.left+box.right)/2, cy = (box.top+box.bottom)/2;
+    var hit = document.elementFromPoint(cx, cy);
+    var other = hit && hit.closest && hit.closest('.teleicon');
+    if (other && other !== el){
+      el.style.top = (parseFloat(el.style.top) - (box.height + 6)).toFixed(1)+'px';
+      keepTeleLabelClear(el);
+    }
+  });
 }
 function renderTelePanel(){
   infoName.textContent = 'ACTIVE SPACE TELESCOPES';
@@ -2161,7 +2262,7 @@ function renderTelePanel(){
       ['Near Earth', 'LEO: Hubble, CHEOPS, SPHEREx, Fermi, IXPE, NuSTAR, Einstein Probe · wide orbits: XMM-Newton, Chandra · TESS in its lunar-resonant orbit'],
       ['At Sun–Earth L2', 'JWST, Euclid, Roman — about 1.5 million km from Earth, drawn at the true ratio to the Moon'],
       ['Positions', 'Each marker uses the spacecraft’s scientific position at the simulation time. Distances are scaled so low orbits stay visible outside Earth.'],
-      ['How to use', 'Click a telescope chip (or its label / dot in the scene) for operator, lifespan, purpose and live distance']
+      ['How to use', 'Click a telescope name in the scene, the chips, or the TELESCOPES tracker table to zoom to that telescope']
     ];
   }
   infoTable.innerHTML = '';
@@ -2475,7 +2576,9 @@ function updateHUD(){
     t._label.style.display = 'block';
     t._label.style.left = ((v3.x*0.5+0.5)*w).toFixed(1)+'px';
     t._label.style.top  = ((-v3.y*0.5+0.5)*h).toFixed(1)+'px';
+    keepTeleLabelClear(t._label);
   }
+  separateTeleLabels();
 
   // famous-star labels (fixed J2000 sky positions, projected each frame)
   for (var si=0; si<starLabelList.length; si++){
@@ -3094,9 +3197,22 @@ renderer.domElement.addEventListener('pointerup', function(ev){
     
     /* Active telescopes */
     var activeHTML = '<thead><tr><th>Telescope</th><th>Agency</th><th>Launch</th><th>Purpose</th><th>Lifespan</th></tr></thead><tbody>';
+    var liveTeleKey = {
+      'Hubble Space Telescope':'Hubble',
+      'James Webb Space Telescope':'JWST',
+      'Chandra X-ray Observatory':'Chandra',
+      'Fermi Gamma-ray Space Telescope':'Fermi',
+      'Roman Space Telescope':'Roman'
+    };
     telescopeData.active.forEach(function(t){
-      activeHTML += '<tr>';
-      activeHTML += '<td><strong>' + t.name + '</strong></td>';
+      var key = liveTeleKey[t.name] || t.name;
+      var live = TELESCOPES.some(function(x){ return x.name === key; });
+      activeHTML += live ? '<tr class="telejump-row" data-tele="'+key+'" title="Fly to '+key+'">' : '<tr>';
+      if (live){
+        activeHTML += '<td><button type="button" class="telejump" data-tele="'+key+'">' + t.name + '</button></td>';
+      } else {
+        activeHTML += '<td><strong>' + t.name + '</strong></td>';
+      }
       activeHTML += '<td class="agency">' + t.agency + '</td>';
       activeHTML += '<td class="years">' + t.launch + '</td>';
       activeHTML += '<td class="purpose">' + t.purpose + '</td>';
@@ -3126,6 +3242,18 @@ renderer.domElement.addEventListener('pointerup', function(ev){
   var telescopeToggle = document.getElementById('telescopeToggle');
   var telescopeClose = document.getElementById('telescopeClose');
   
+  function flyFromTracker(name){
+    if (!name) return;
+    telescopeTracker.classList.remove('show');
+    openTelePanel(name, true);
+  }
+  populateTelescopeTracker();
+  telescopeTracker.addEventListener('click', function(ev){
+    var row = ev.target.closest('tr[data-tele]');
+    if (!row) return;
+    flyFromTracker(row.getAttribute('data-tele'));
+  });
+
   telescopeToggle.addEventListener('click', function(){
     telescopeTracker.classList.toggle('show');
     if (telescopeTracker.classList.contains('show')){
