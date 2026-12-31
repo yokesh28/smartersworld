@@ -659,35 +659,39 @@ BODIES.forEach(function(b){
 })();
 
 /* ============================== ISS (International Space Station) ============================== */
-/* ISS orbits at ~408 km altitude, period ~92 minutes, inclination 51.6°
-   We'll create a simple circular orbit model since we don't have TLE data */
+/* ISS visualization with live data from Open Notify API */
 var issGroup = new THREE.Group();
 byKey.Earth.group.add(issGroup);
-var ISS_RADIUS = 3.6;  // slightly larger than Earth (3.4) to show orbit
-var ISS_ORBIT_PERIOD = 92.87 * 60 * 1000;  // 92.87 minutes in milliseconds
+var ISS_RADIUS = 3.6;  // slightly larger than Earth (3.4)
 var issMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(0.08, 8, 8),
-  new THREE.MeshBasicMaterial({color:0xffffaa})
+  new THREE.SphereGeometry(0.06, 16, 16),
+  new THREE.MeshPhongMaterial({color:0xccccdd, emissive:0x444455, shininess:30})
 );
-var issGlow = glowSprite(0.6, 'rgba(255,255,200,0.8)', 'rgba(255,255,100,0.2)');
+var issGlow = glowSprite(0.5, 'rgba(200,220,255,0.7)', 'rgba(150,180,220,0.15)');
 issGroup.add(issMesh);
 issGroup.add(issGlow);
-// ISS orbit line (tilted 51.6° to match real inclination)
-var issOrbitGeo = new THREE.BufferGeometry();
-var issOrbitPts = [];
-for (var i=0; i<=128; i++){
-  var theta = (i/128) * Math.PI * 2;
-  var incl = 51.6 * DEG;
-  var x = ISS_RADIUS * Math.cos(theta);
-  var y = ISS_RADIUS * Math.sin(theta) * Math.sin(incl);
-  var z = ISS_RADIUS * Math.sin(theta) * Math.cos(incl);
-  issOrbitPts.push(new THREE.Vector3(x, z, -y));
+
+// Live ISS data from Open Notify API
+var issData = {lat:0, lon:0, crew:[], number:0};
+function fetchISSData(){
+  fetch('http://api.open-notify.org/iss-now.json')
+    .then(r => r.json())
+    .then(data => {
+      issData.lat = parseFloat(data.iss_position.latitude);
+      issData.lon = parseFloat(data.iss_position.longitude);
+    })
+    .catch(e => console.log('ISS position fetch error:', e));
+  
+  fetch('http://api.open-notify.org/astros.json')
+    .then(r => r.json())
+    .then(data => {
+      issData.number = data.number;
+      issData.crew = data.people.filter(p => p.craft === 'ISS').map(p => p.name);
+    })
+    .catch(e => console.log('ISS crew fetch error:', e));
 }
-issOrbitGeo.setFromPoints(issOrbitPts);
-var issOrbitLine = new THREE.LineLoop(issOrbitGeo, new THREE.LineBasicMaterial({
-  color: 0xffff88, transparent: true, opacity: 0.4
-}));
-issGroup.add(issOrbitLine);
+fetchISSData();
+setInterval(fetchISSData, 60000);  // Update every minute
 
 /* ============================== labels ============================== */
 var labelsOn = true;
@@ -827,7 +831,16 @@ function renderInfoPanel(){
   if (key==='Sun'){
     rows = sunEntry.facts.slice();
   } else if (key==='ISS'){
-    rows = issEntry.facts.slice();
+    // Show live ISS data
+    rows = [
+      ['Current Latitude', issData.lat.toFixed(4) + '°'],
+      ['Current Longitude', issData.lon.toFixed(4) + '°'],
+      ['Altitude', '~408 km'],
+      ['Orbital Period', '92.87 min'],
+      ['Speed', '7.66 km/s'],
+      ['Crew Count', issData.number || '—'],
+      ['Current Crew', issData.crew.length > 0 ? issData.crew.join(', ') : 'Loading...']
+    ];
   } else if (key==='Moon'){
     rows = byKey.Moon.facts.slice();
   } else {
@@ -886,15 +899,17 @@ function updateEphemeris(){
   byKey.Moon.mesh.rotation.y = Math.atan2(-mLocal.z, mLocal.x);
   byKey.Moon.group.position.copy(e);
 
-  // ISS — simple circular orbit model (period ~92.87 min)
-  var issPhase = (simMs % ISS_ORBIT_PERIOD) / ISS_ORBIT_PERIOD;
-  var issTheta = issPhase * Math.PI * 2;
-  var issIncl = 51.6 * DEG;
-  var issX = ISS_RADIUS * Math.cos(issTheta);
-  var issY = ISS_RADIUS * Math.sin(issTheta) * Math.sin(issIncl);
-  var issZ = ISS_RADIUS * Math.sin(issTheta) * Math.cos(issIncl);
-  issMesh.position.set(issX, issZ, -issY);
-  issGlow.position.copy(issMesh.position);
+  // ISS — use real latitude/longitude from API
+  if (issData.lat !== 0 && issData.lon !== 0){
+    // Convert lat/lon to 3D position on sphere
+    var latRad = issData.lat * DEG;
+    var lonRad = issData.lon * DEG;
+    var issX = ISS_RADIUS * Math.cos(latRad) * Math.cos(lonRad);
+    var issY = ISS_RADIUS * Math.sin(latRad);
+    var issZ = ISS_RADIUS * Math.cos(latRad) * Math.sin(lonRad);
+    issMesh.position.set(issX, issY, -issZ);
+    issGlow.position.copy(issMesh.position);
+  }
 
   // Sun spin (visual, ~25 d)
   sunMesh.rotation.y = 2*Math.PI*(d/25.38);
