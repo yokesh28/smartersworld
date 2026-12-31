@@ -34,7 +34,7 @@ A real-time 3D visualization of the solar system that places every planet at its
 - Earth: night-side city lights, toggleable country borders, 4K day texture,
   4K cloud layer with sun-direction-aware lighting shader (bright white on day side,
   faint blue-grey on night side)
-- 1,420-star field (reduced from 3,200) with realistic spectral colors + 4K real
+- 715-star field (reduced from 3,200) with realistic spectral colors + 4K real
   ESO Milky Way panorama for authentic deep-sky detail
 - Labels + glow sprites for 30 famous bright stars (Sirius, Vega, Polaris, …)
   at their true J2000 equatorial positions

@@ -308,9 +308,9 @@ function starCloud(N, size, opacity){
   })));
 }
 // Realistic naked-eye density: sparse, only bright stars stand out.
-starCloud(1200, 1.6, 0.4);   // faint field — very subtle background
-starCloud(180,  3.4, 0.85);  // medium — visible but not dominant
-starCloud(40,   6.0, 1.0);   // bright — the few that really pop
+starCloud(600, 1.6, 0.35);   // faint field — very subtle background
+starCloud(90,  3.4, 0.8);    // medium — visible but not dominant
+starCloud(25,   6.0, 1.0);   // bright — the few that really pop
 
 // milky way panorama on the inside of a huge sphere
 var sky = new THREE.Mesh(
@@ -826,7 +826,9 @@ function updateEphemeris(){
   var raSun = Math.atan2(-Ey, -Ex)/DEG;        // geocentric Sun RA
   var gast = Astronomy.SiderealTime(date)*15;   // deg
   var subsolar = norm180(raSun - gast);         // east longitude facing the Sun
-  earthAlpha = Math.atan2(Ey, Ex) - subsolar*DEG;
+  // Earth rotates counterclockwise (west to east). To make subsolar longitude
+  // face the Sun, rotate so that longitude faces toward Earth→Sun direction.
+  earthAlpha = Math.atan2(Ey, Ex) + subsolar*DEG;
   byKey.Earth.mesh.rotation.y = earthAlpha;
   if (byKey.Earth.nightMesh) byKey.Earth.nightMesh.rotation.y = earthAlpha;
   // world-space direction Earth → Sun, for the night-lights shader
