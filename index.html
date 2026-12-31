@@ -92,10 +92,11 @@
   .bodylabel::after{content:"";display:block;width:4px;height:4px;border-radius:50%;
     background:currentColor;margin:2px auto 0;opacity:.8}
 
-  /* famous-star labels: small, dim, non-interactive so they never block dragging */
+  /* famous-star labels: small and dim, but clickable — they show star facts */
   .starlabel{position:absolute;transform:translate(10px,-50%);font-size:9px;letter-spacing:.16em;
     color:rgba(176,198,226,.78);text-shadow:0 0 5px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.8);
-    pointer-events:none;white-space:nowrap;z-index:3;user-select:none;text-transform:uppercase}
+    pointer-events:auto;cursor:pointer;white-space:nowrap;z-index:3;user-select:none;text-transform:uppercase}
+  .starlabel:hover{color:var(--accent);text-shadow:0 0 8px rgba(0,0,0,.95)}
 
   /* loading overlay */
   #loader{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;
@@ -372,6 +373,11 @@ FAMOUS_STARS.forEach(function(s){
   var el = document.createElement('div');
   el.className = 'starlabel';
   el.textContent = name;
+  el.title = 'Click to show facts about ' + name;
+  el.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    if (window.__showStarFacts) window.__showStarFacts(name);
+  });
   document.body.appendChild(el);
   starLabelList.push({el:el, pos:pos});
 });
@@ -1245,14 +1251,151 @@ renderer.domElement.addEventListener('pointerup', function(ev){
       'Neptune radiates ~2.6× the energy it receives from the Sun, while its twin Uranus gives off almost no internal heat — a long-standing mystery.'
     ]
   };
+  /* ---- famous-star facts: shown when a named star label is clicked ----
+     Every fact below was checked against Wikipedia / university star
+     catalogs (stars.astro.illinois.edu) before being added. ---- */
+  var STAR_FACTS = {
+    Sirius: [
+      'Sirius is the brightest star in Earth’s night sky — a hot white star just 8.6 light-years away that the ancient Egyptians tied to the annual flooding of the Nile.',
+      'Sirius has a hidden partner: Sirius B, a white dwarf about the mass of the Sun squeezed into an Earth-sized ball — first seen in 1862 through a telescope made by Alvan Clark.'
+    ],
+    Canopus: [
+      'Canopus is the second-brightest star in the night sky — a luminous supergiant outshining the Sun by thousands of times.',
+      'Canopus lies in Carina, the keel of the giant ship Argo Navis — an ancient constellation the night sky later split into Carina, Puppis and Vela.'
+    ],
+    Arcturus: [
+      'Arcturus is the brightest star in the northern celestial hemisphere and the fourth-brightest in the entire night sky.',
+      'Arcturus is a red giant about 36 light-years away — an aged star roughly 25 times wider than the Sun, some 7 billion years old.'
+    ],
+    Vega: [
+      'Vega was the north pole star around 12,000 BC — Earth’s axis wobbles like a top, so different stars take turns marking north.',
+      'Vega long defined magnitude 0: for over a century it was the reference point against which every other star’s brightness was measured.'
+    ],
+    Capella: [
+      'Capella — Latin for “little goat” — is the brightest star in Auriga, the Charioteer, about 42 light-years away.',
+      'Although it looks like a single star, Capella is a multiple system: two pairs of stars locked in mutual orbits.'
+    ],
+    Rigel: [
+      'Rigel is a blue supergiant about 860 light-years away that outshines the Sun by more than 100,000 times.',
+      'Rigel marks Orion the Hunter’s foot — its name comes from the Arabic for “foot” — and it is the brightest star in the constellation.'
+    ],
+    Procyon: [
+      'Procyon means “before the dog” in Greek — it rises ahead of Sirius in summer skies, announcing the Dog Star.',
+      'Procyon is a nearby system just 11.5 light-years away whose faint white-dwarf companion was predicted from the star’s wobble before it was seen.'
+    ],
+    Betelgeuse: [
+      'Betelgeuse is a red supergiant that will end its life as a supernova — possibly within the next 100,000 years, a blink in cosmic terms.',
+      'In late 2019 Betelgeuse dramatically dimmed — “the Great Dimming” — when it shed a veil of dust that shrouded its face.'
+    ],
+    Achernar: [
+      'Achernar — “the end of the river” in Arabic — is the brightest star in Eridanus, the celestial river.',
+      'Achernar spins so fast that it is squashed into a flattened spheroid — its equator bulges dramatically beyond its poles.'
+    ],
+    Altair: [
+      'Altair is one of the closest bright stars to the Sun — just 16.7 light-years away — and forms one corner of the Summer Triangle.',
+      'Altair spins so quickly that it bulges visibly at the equator, completing a rotation in less than a day.'
+    ],
+    Aldebaran: [
+      'Aldebaran — “the follower” in Arabic — tracks the Pleiades across the sky, as if chasing them.',
+      'Although Aldebaran appears to sit inside the Hyades cluster, it is not a member — it lies only about half as far away and just happens to align.'
+    ],
+    Antares: [
+      'Antares means “rival of Mars” — its red colour reminded ancient astronomers of the red planet.',
+      'Antares is a red supergiant so large that, placed at the Sun’s position, its surface would swallow the orbits of Mercury, Venus, Earth and Mars.'
+    ],
+    Spica: [
+      'Spica is Latin for “ear of grain” — the sheaf of wheat held by Virgo the Maiden.',
+      'Spica is actually two hot stars locked in a tight orbit, circling each other every four days.'
+    ],
+    Pollux: [
+      'Pollux is the brighter of the Gemini twins — an orange giant about 34 light-years away.',
+      'Pollux hosts a gas-giant planet that completes an orbit every ~1.6 years — a nearby world circling an aging orange giant.'
+    ],
+    Fomalhaut: [
+      'Fomalhaut — “the mouth of the southern fish” in Arabic — is the brightest star in Piscis Austrinus and only ~25 light-years away.',
+      'In 2008 Hubble imaged a debris ring around Fomalhaut with what appeared to be the first directly imaged exoplanet — later studies suggested it may have been a dust cloud.'
+    ],
+    Deneb: [
+      'Deneb is one of the most luminous stars known — so bright that, despite lying over a thousand light-years away, it still shines as a first-magnitude star.',
+      'Deneb marks the tail of Cygnus the Swan and forms one corner of the great Summer Triangle.'
+    ],
+    Regulus: [
+      'Regulus — “the little king” in Latin — lies almost on the ecliptic, so the Moon sometimes passes in front of it.',
+      'Regulus spins so fast that it bulges at the equator, completing a rotation in less than a day.'
+    ],
+    Castor: [
+      'Castor is not one star but six — three pairs of stars locked in mutual orbits, though they look like a single point of light.',
+      'The “twins” of Gemini are a chance alignment: Castor lies ~51 light-years away while Pollux is ~34 — they are not gravitationally bound.'
+    ],
+    Bellatrix: [
+      'Bellatrix — Latin for “female warrior” — marks Orion’s shoulder, the amazon star of the constellation.',
+      'Bellatrix is a hot blue giant roughly 250 light-years away, burning more than a thousand times brighter than the Sun.'
+    ],
+    Elnath: [
+      'Elnath marks the northern horn of Taurus the Bull — its name comes from the Arabic for “the butting head”.',
+      'Elnath lies near the ecliptic, so the Moon and planets occasionally pass in front of it.'
+    ],
+    Alioth: [
+      'Alioth marks the bend of the Big Dipper’s handle and is the brightest of the seven dipper stars.',
+      'Alioth is a white star about 82 light-years away, part of the Ursa Major Moving Group — stars born from the same cloud that still drift together.'
+    ],
+    Dubhe: [
+      'Dubhe — “the back” of the Great Bear in Arabic — is the pointer star that leads the eye to Polaris.',
+      'Dubhe looks like a single orange giant about 123 light-years away, but it is really a quadruple star system — two pairs of stars locked in mutual orbit.'
+    ],
+    Alkaid: [
+      'Alkaid marks the end of the Big Dipper’s handle — “the chief of the sons of the mourning” in Arabic.',
+      'Alkaid is a hot blue star about 104 light-years away that does not share the motion of the Ursa Major Moving Group — a chance alignment along our line of sight.'
+    ],
+    Polaris: [
+      'Polaris — the North Star — sits almost exactly above Earth’s north pole, so it barely moves while the whole sky turns around it.',
+      'Polaris is a Cepheid variable: a pulsating yellow supergiant that dims and brightens as it breathes, and it is actually a triple star system.'
+    ],
+    Hamal: [
+      'Hamal — “the lamb” in Arabic — is the brightest star in Aries the Ram, the first sign of the zodiac.',
+      'Hamal hosts a planet — at least 1.8 times the mass of Jupiter — that completes an orbit every 381 days at a distance of 1.2 astronomical units.'
+    ],
+    Mizar: [
+      'Mizar — the “horseman” of the Big Dipper’s handle — has a famous faint companion, Alcor: Arab observers called the pair the “horse and rider” and used them as a test of vision.',
+      'Mizar is actually a quadruple star system: Mizar A was the first spectroscopic binary ever discovered, and each of the two visible stars is itself an invisible pair.'
+    ],
+    Kochab: [
+      'Kochab — “the star” in Arabic — is the brightest star in the bowl of the Little Dipper, only slightly fainter than Polaris.',
+      'Around 2500 BC Kochab served as a pole star; ancient Egyptians used the line from Mizar to Kochab — “the Indestructibles” — to find true north.'
+    ],
+    Algol: [
+      'Algol — “the demon star” in Arabic — has varied in brightness for over two centuries: it is an eclipsing binary whose fainter companion dims it every 2.87 days.',
+      'Ancient astronomers called Algol “the head of Medusa” — the blinking star on the gorgon’s forehead.'
+    ],
+    Merak: [
+      'Merak — “the loincloth” of the Great Bear in Arabic — is a pointer star: a line from Merak through Dubhe leads straight to Polaris.',
+      'Merak is a white star about 80 light-years away, part of the Ursa Major Moving Group.'
+    ],
+    Albireo: [
+      'Albireo — the “beak” of Cygnus the Swan — is a stunning double star: a golden top and a sapphire blue companion in small telescopes.',
+      'Whether the golden and blue halves of Albireo are truly bound together is still unknown — if they are, they take at least 100,000 years to complete one orbit.'
+    ]
+  };
+  window.__showStarFacts = function(name){
+    if (!STAR_FACTS[name]) return;
+    bodyMode = name;
+    bodyIdx = Math.floor(Math.random() * STAR_FACTS[name].length);
+    renderBodyFact();
+  };
+
   var bodyMode = null, bodyIdx = 0;
   function renderBodyFact(){
-    var list = BODY_FACTS[bodyMode];
+    var list = BODY_FACTS[bodyMode] || STAR_FACTS[bodyMode];
     if (!list) return;
     elText.textContent = list[bodyIdx];
     if (elTitle) elTitle.textContent = (bodyMode === 'Sun' ? 'THE SUN' : bodyMode.toUpperCase()) + ' · space facts';
-    elSrc.textContent = 'NASA · ' + bodyMode;
-    elSrc.setAttribute('href', 'https://science.nasa.gov/' + bodyMode.toLowerCase() + '/');
+    if (STAR_FACTS[bodyMode]){
+      elSrc.textContent = 'Wikipedia · ' + bodyMode;
+      elSrc.setAttribute('href', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(bodyMode.replace(/ /g, '_')));
+    } else {
+      elSrc.textContent = 'NASA · ' + bodyMode;
+      elSrc.setAttribute('href', 'https://science.nasa.gov/' + bodyMode.toLowerCase() + '/');
+    }
     elText.style.animation = 'none'; void elText.offsetWidth; elText.style.animation = '';
   }
   window.__showBodyFacts = function(key){
@@ -1263,8 +1406,9 @@ renderer.domElement.addEventListener('pointerup', function(ev){
   };
 
   elBtn.addEventListener('click', function(){
-    if (bodyMode && BODY_FACTS[bodyMode] && BODY_FACTS[bodyMode].length > 1){
-      bodyIdx = (bodyIdx + 1) % BODY_FACTS[bodyMode].length;
+    var curList = bodyMode ? (BODY_FACTS[bodyMode] || STAR_FACTS[bodyMode]) : null;
+    if (curList && curList.length > 1){
+      bodyIdx = (bodyIdx + 1) % curList.length;
       renderBodyFact();
     } else if (settled) showFact();
   });
