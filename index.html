@@ -665,26 +665,105 @@ BODIES.forEach(function(b){
 })();
 
 /* ============================== ISS (International Space Station) ============================== */
-/* ISS visualization with live data from Open Notify API */
+/* ISS visualization with realistic structure */
 var issGroup = new THREE.Group();
 byKey.Earth.group.add(issGroup);
 var ISS_RADIUS = 3.6;  // slightly larger than Earth (3.4)
-var issMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(0.06, 16, 16),
-  new THREE.MeshPhongMaterial({color:0xccccdd, emissive:0x444455, shininess:30})
-);
-var issGlow = glowSprite(0.5, 'rgba(200,220,255,0.7)', 'rgba(150,180,220,0.15)');
+
+// Create detailed ISS model with main truss, modules, and solar panels
+var issModel = new THREE.Group();
+
+// Main truss (central backbone)
+var trussGeo = new THREE.BoxGeometry(0.12, 0.015, 0.015);
+var trussMat = new THREE.MeshPhongMaterial({color:0x888899, shininess:20});
+var truss = new THREE.Mesh(trussGeo, trussMat);
+issModel.add(truss);
+
+// Solar panels (4 pairs on each side)
+var panelGeo = new THREE.BoxGeometry(0.008, 0.08, 0.04);
+var panelMat = new THREE.MeshPhongMaterial({color:0x2244aa, emissive:0x112244, shininess:60});
+for (var i = 0; i < 4; i++){
+  var panel = new THREE.Mesh(panelGeo, panelMat);
+  panel.position.x = (i - 1.5) * 0.035;
+  panel.position.y = 0.06;
+  issModel.add(panel);
+  
+  var panel2 = new THREE.Mesh(panelGeo, panelMat);
+  panel2.position.x = (i - 1.5) * 0.035;
+  panel2.position.y = -0.06;
+  issModel.add(panel2);
+}
+
+// Main modules (pressurized sections)
+var moduleGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.08, 8);
+var moduleMat = new THREE.MeshPhongMaterial({color:0xccccdd, shininess:30});
+var module1 = new THREE.Mesh(moduleGeo, moduleMat);
+module1.rotation.z = Math.PI / 2;
+module1.position.x = -0.02;
+issModel.add(module1);
+
+var module2 = new THREE.Mesh(moduleGeo, moduleMat);
+module2.rotation.z = Math.PI / 2;
+module2.position.x = 0.02;
+issModel.add(module2);
+
+// Radiators (vertical panels)
+var radiatorGeo = new THREE.BoxGeometry(0.003, 0.1, 0.025);
+var radiatorMat = new THREE.MeshPhongMaterial({color:0xaaaaaa, shininess:40});
+var radiator1 = new THREE.Mesh(radiatorGeo, radiatorMat);
+radiator1.position.x = -0.04;
+radiator1.position.y = 0.03;
+issModel.add(radiator1);
+
+var radiator2 = new THREE.Mesh(radiatorGeo, radiatorMat);
+radiator2.position.x = 0.04;
+radiator2.position.y = -0.03;
+issModel.add(radiator2);
+
+var issMesh = new THREE.Group();
+issMesh.add(issModel);
+var issGlow = glowSprite(0.4, 'rgba(200,220,255,0.6)', 'rgba(150,180,220,0.1)');
 issGroup.add(issMesh);
 issGroup.add(issGlow);
 
 // Live ISS data from Open Notify API
 var issData = {lat:0, lon:0, crew:[], number:0};
+var issTrailPositions = [];  // Store recent positions for trail
+var issTrailLine = null;
+
 function fetchISSData(){
   fetch('http://api.open-notify.org/iss-now.json')
     .then(r => r.json())
     .then(data => {
       issData.lat = parseFloat(data.iss_position.latitude);
       issData.lon = parseFloat(data.iss_position.longitude);
+      
+      // Add to trail (keep last 100 positions)
+      issTrailPositions.push({lat: issData.lat, lon: issData.lon});
+      if (issTrailPositions.length > 100) issTrailPositions.shift();
+      
+      // Update trail line
+      if (issTrailPositions.length > 1){
+        var points = issTrailPositions.map(function(pos){
+          var latRad = pos.lat * DEG;
+          var lonRad = pos.lon * DEG;
+          var x = ISS_RADIUS * Math.cos(latRad) * Math.cos(lonRad);
+          var y = ISS_RADIUS * Math.sin(latRad);
+          var z = ISS_RADIUS * Math.cos(latRad) * Math.sin(lonRad);
+          return new THREE.Vector3(x, y, -z);
+        });
+        
+        if (issTrailLine){
+          issGroup.remove(issTrailLine);
+          issTrailLine.geometry.dispose();
+        }
+        
+        var trailGeo = new THREE.BufferGeometry().setFromPoints(points);
+        issTrailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
+          color: 0x88aaff, transparent: true, opacity: 0.5
+        }));
+        issGroup.add(issTrailLine);
+      }
     })
     .catch(e => console.log('ISS position fetch error:', e));
   
