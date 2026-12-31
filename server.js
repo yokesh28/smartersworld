@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { handleTelescopeOrbits } = require('./lib/telescope-orbits');
 
 const ROOT = __dirname;
 const PORT = process.env.PORT || 8080;
@@ -25,6 +26,10 @@ const MIME = {
 
 http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/api/telescope-orbits') {
+    handleTelescopeOrbits(req, res);
+    return;
+  }
   if (urlPath === '/index.html') {
     res.writeHead(301, { Location: '/' });
     res.end();

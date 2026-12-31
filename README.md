@@ -16,6 +16,9 @@ A real-time 3D visualization of the solar system that places every planet at its
   sub-solar longitude is exact (verified: ~0° at 12:00 UT, ~180° at 00:00 UT).
 - **Real Moon** — geocentric position from the library's lunar theory: correct phase,
   correct tidal locking (distance exaggerated ×22 so it's visible; direction/phase exact).
+- **Real space telescopes** — geocentric positions from JPL Horizons, with Celestrak
+  TLEs and SGP4 for craft Horizons does not publish. Markers keep the true direction
+  at the simulation time; distances are scaled so low orbits stay outside the enlarged Earth.
 - **Real textures** — NASA-derived maps from
   [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0):
   Earth day/normal/specular/clouds (4K cloud map with custom lighting shader), Moon, all
