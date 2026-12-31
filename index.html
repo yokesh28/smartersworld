@@ -870,16 +870,15 @@ BODIES.forEach(function(b){
     // Random distance between inner and outer edge
     var distance = KUIPER_INNER + Math.random() * (KUIPER_OUTER - KUIPER_INNER);
     
-    // Random angle (Kuiper Belt is roughly in ecliptic plane but with some inclination)
+    // Random angle (Kuiper Belt is in ecliptic plane like the planets)
     var theta = Math.random() * Math.PI * 2;
-    var phi = (Math.random() - 0.5) * 0.3;  // slight inclination spread
     
-    // Convert to 3D coordinates (use actual AU scale)
+    // Convert to 3D coordinates (use actual AU scale, aligned with ecliptic)
     var r = distance * AU;  // Use the same scale as planets
     
-    positions[i*3]   = r * Math.cos(theta) * Math.cos(phi);
-    positions[i*3+1] = r * Math.sin(phi) * 0.5;  // Flatten vertically
-    positions[i*3+2] = r * Math.sin(theta) * Math.cos(phi);
+    positions[i*3]   = r * Math.cos(theta);
+    positions[i*3+1] = 0;  // Perfectly aligned with ecliptic plane
+    positions[i*3+2] = r * Math.sin(theta);
     
     // Color: mostly gray/blue-white (icy objects), some reddish
     var brightness = 0.3 + Math.random() * 0.4;
