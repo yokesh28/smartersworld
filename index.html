@@ -521,6 +521,8 @@ var BODIES = [
 
 var sunEntry = {key:'Sun', r:16, color:0xffe9c4, orbitColor:0xffcf9e,
   facts:[['Type','G2V star'],['Diameter','1,392,700 km'],['Rotation','~25 days'],['Surface','5,505 °C'],['Age','4.6 bn years']]};
+var issEntry = {key:'ISS', r:0.08, color:0xffffaa, orbitColor:0xffff88,
+  facts:[['Altitude','~408 km'],['Orbital period','92.87 min'],['Inclination','51.6°'],['Speed','7.66 km/s'],['Crew','7 (typical)'],['Launched','Nov 1998']]};
 
 /* build meshes */
 var byKey = {};
@@ -656,6 +658,37 @@ BODIES.forEach(function(b){
   byKey.Earth.group.add(byKey.Moon.orbitLine); // rides along with Earth
 })();
 
+/* ============================== ISS (International Space Station) ============================== */
+/* ISS orbits at ~408 km altitude, period ~92 minutes, inclination 51.6°
+   We'll create a simple circular orbit model since we don't have TLE data */
+var issGroup = new THREE.Group();
+byKey.Earth.group.add(issGroup);
+var ISS_RADIUS = 3.6;  // slightly larger than Earth (3.4) to show orbit
+var ISS_ORBIT_PERIOD = 92.87 * 60 * 1000;  // 92.87 minutes in milliseconds
+var issMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.08, 8, 8),
+  new THREE.MeshBasicMaterial({color:0xffffaa})
+);
+var issGlow = glowSprite(0.6, 'rgba(255,255,200,0.8)', 'rgba(255,255,100,0.2)');
+issGroup.add(issMesh);
+issGroup.add(issGlow);
+// ISS orbit line (tilted 51.6° to match real inclination)
+var issOrbitGeo = new THREE.BufferGeometry();
+var issOrbitPts = [];
+for (var i=0; i<=128; i++){
+  var theta = (i/128) * Math.PI * 2;
+  var incl = 51.6 * DEG;
+  var x = ISS_RADIUS * Math.cos(theta);
+  var y = ISS_RADIUS * Math.sin(theta) * Math.sin(incl);
+  var z = ISS_RADIUS * Math.sin(theta) * Math.cos(incl);
+  issOrbitPts.push(new THREE.Vector3(x, z, -y));
+}
+issOrbitGeo.setFromPoints(issOrbitPts);
+var issOrbitLine = new THREE.LineLoop(issOrbitGeo, new THREE.LineBasicMaterial({
+  color: 0xffff88, transparent: true, opacity: 0.4
+}));
+issGroup.add(issOrbitLine);
+
 /* ============================== labels ============================== */
 var labelsOn = true;
 var labelEls = {};
@@ -670,6 +703,7 @@ function makeLabel(key, text, colorHex){
 }
 makeLabel('Sun','SUN',0xffcf9e);
 BODIES.forEach(function(b){ makeLabel(b.key, b.key.toUpperCase(), b.orbitColor); });
+makeLabel('ISS','ISS',0xffff88);
 
 /* ============================== navigation chips ============================== */
 var navEl = document.getElementById('nav');
@@ -683,6 +717,7 @@ function chip(key, text, colorHex, isSun){
 }
 chip('Sun','Sun',0xffcf9e,true);
 BODIES.forEach(function(b){ chip(b.key, b.key, b.orbitColor); });
+chip('ISS','ISS',0xffff88);
 var chipBtns = navEl.querySelectorAll('button');
 function markChip(key){
   chipBtns.forEach(function(c){ c.classList.toggle('on', c.dataset.key===key); });
@@ -740,6 +775,12 @@ var tween = null;
 
 function bodyWorldPos(key){
   if (key==='Sun') return new THREE.Vector3(0,0,0);
+  if (key==='ISS'){
+    var e = byKey.Earth.group.position;
+    var issPos = new THREE.Vector3();
+    issMesh.getWorldPosition(issPos);
+    return issPos;
+  }
   if (key==='Moon'){
     var e = byKey.Earth.group.position, m = byKey.Moon.mesh.position;
     return new THREE.Vector3(e.x+m.x, e.y+m.y, e.z+m.z);
@@ -748,6 +789,7 @@ function bodyWorldPos(key){
 }
 function focusDistance(key){
   if (key==='Sun') return 260;
+  if (key==='ISS') return 0.8;
   if (key==='Moon') return 14;
   var r = byKey[key].r;
   return Math.max(r*7, 14);
@@ -780,10 +822,12 @@ var infoTable = document.getElementById('infoTable');
 var liveRows = {};
 function renderInfoPanel(){
   var key = selectedKey;
-  infoName.textContent = key==='Sun' ? 'THE SUN' : key.toUpperCase();
+  infoName.textContent = key==='Sun' ? 'THE SUN' : (key==='ISS' ? 'ISS' : key.toUpperCase());
   var rows = [];
   if (key==='Sun'){
     rows = sunEntry.facts.slice();
+  } else if (key==='ISS'){
+    rows = issEntry.facts.slice();
   } else if (key==='Moon'){
     rows = byKey.Moon.facts.slice();
   } else {
@@ -841,6 +885,16 @@ function updateEphemeris(){
   // tidal lock: keep zero meridian facing Earth
   byKey.Moon.mesh.rotation.y = Math.atan2(-mLocal.z, mLocal.x);
   byKey.Moon.group.position.copy(e);
+
+  // ISS — simple circular orbit model (period ~92.87 min)
+  var issPhase = (simMs % ISS_ORBIT_PERIOD) / ISS_ORBIT_PERIOD;
+  var issTheta = issPhase * Math.PI * 2;
+  var issIncl = 51.6 * DEG;
+  var issX = ISS_RADIUS * Math.cos(issTheta);
+  var issY = ISS_RADIUS * Math.sin(issTheta) * Math.sin(issIncl);
+  var issZ = ISS_RADIUS * Math.sin(issTheta) * Math.cos(issIncl);
+  issMesh.position.set(issX, issZ, -issY);
+  issGlow.position.copy(issMesh.position);
 
   // Sun spin (visual, ~25 d)
   sunMesh.rotation.y = 2*Math.PI*(d/25.38);
@@ -990,12 +1044,13 @@ renderer.domElement.addEventListener('pointerup', function(ev){
   mouse.x = (ev.clientX/window.innerWidth)*2-1;
   mouse.y = -(ev.clientY/window.innerHeight)*2+1;
   ray.setFromCamera(mouse, camera);
-  var targets = [sunMesh];
+  var targets = [sunMesh, issMesh];
   BODIES.forEach(function(b){ targets.push(b.mesh); });
   var hits = ray.intersectObjects(targets, false);
   if (hits.length){
     var obj = hits[0].object;
     if (obj === sunMesh) selectBody('Sun', true);
+    else if (obj === issMesh) selectBody('ISS', true);
     else for (var i=0;i<BODIES.length;i++) if (BODIES[i].mesh===obj){ selectBody(BODIES[i].key, true); break; }
   }
 });
