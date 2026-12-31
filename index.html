@@ -875,15 +875,21 @@ BODIES.forEach(function(b){
     
     // Inclination distribution: 57% cold (low inclination), 43% hot (higher inclination)
     // Based on scientific data: cold component ~1.67°, hot component ~12.9°
+    // Research shows Kuiper Belt is a THICK disk, half-width ~17-20°
     var isCold = Math.random() < 0.57;
-    var inclinationDeg = isCold ? 1.67 : 12.9;
-    var inclination = inclinationDeg * DEG + (Math.random() - 0.5) * 2 * DEG;  // Add small variation
+    var baseInclination = isCold ? 1.67 : 12.9;
+    // Add Gaussian-like variation: most objects near peak, some at high inclinations
+    var u1 = Math.random(), u2 = Math.random();
+    var gaussianVariation = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    var inclinationDeg = baseInclination + gaussianVariation * (isCold ? 2 : 8);
+    inclinationDeg = Math.max(0, Math.min(30, inclinationDeg));  // Clamp to 0-30°
+    var inclination = inclinationDeg * DEG;
     
-    // Convert to 3D coordinates with inclination
+    // Convert to 3D coordinates with proper inclination
     var r = distance * AU;
     
     positions[i*3]   = r * Math.cos(theta);
-    positions[i*3+1] = r * Math.sin(inclination) * 0.3;  // Scaled for visibility
+    positions[i*3+1] = r * Math.sin(inclination);  // True 3D Y-coordinate
     positions[i*3+2] = r * Math.sin(theta) * Math.cos(inclination);
     
     // Color: mostly gray/blue-white (icy objects), some reddish
@@ -937,14 +943,20 @@ BODIES.forEach(function(b){
     // Random angle in ecliptic plane
     var theta = Math.random() * Math.PI * 2;
     
-    // Small inclination variation (asteroid belt is relatively flat)
-    var inclination = (Math.random() - 0.5) * 20 * DEG;  // up to ±10 degrees
+    // Asteroid belt is relatively flat but has some thickness
+    // Research shows typical inclinations are 5-10°, with some higher
+    // Use Gaussian distribution centered on low inclinations
+    var u1 = Math.random(), u2 = Math.random();
+    var gaussianVariation = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    var inclinationDeg = 7 + gaussianVariation * 5;  // Mean 7°, std dev 5°
+    inclinationDeg = Math.max(0, Math.min(20, inclinationDeg));  // Clamp to 0-20°
+    var inclination = inclinationDeg * DEG;
     
-    // Convert to 3D coordinates
+    // Convert to 3D coordinates with proper inclination
     var r = distance * AU;
     
     positions[i*3]   = r * Math.cos(theta);
-    positions[i*3+1] = r * Math.sin(inclination) * 0.2;  // Scaled for visibility
+    positions[i*3+1] = r * Math.sin(inclination);  // True 3D Y-coordinate
     positions[i*3+2] = r * Math.sin(theta) * Math.cos(inclination);
     
     // Color: C-type (75%, dark), S-type (17%, stony), M-type (8%, metallic)
