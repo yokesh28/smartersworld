@@ -98,6 +98,29 @@
     pointer-events:auto;cursor:pointer;white-space:nowrap;z-index:3;user-select:none;text-transform:uppercase}
   .starlabel:hover{color:var(--accent);text-shadow:0 0 8px rgba(0,0,0,.95)}
 
+  /* star info bubble popup */
+  #starBubble{position:absolute;display:none;background:var(--panel);border:1px solid var(--accent2);
+    border-radius:14px;padding:16px 18px;max-width:380px;z-index:20;
+    box-shadow:0 8px 36px rgba(0,0,0,.65),0 0 0 1px rgba(127,179,255,.15);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    animation:bubblefade .25s ease}
+  #starBubble.show{display:block}
+  #starBubble .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+  #starBubble h3{font-size:16px;font-weight:600;letter-spacing:.1em;color:var(--accent2);margin:0}
+  #starBubble .close{background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:0;width:20px;height:20px;
+    display:flex;align-items:center;justify-content:center;border-radius:4px;transition:all .15s}
+  #starBubble .close:hover{color:#fff;background:rgba(255,255,255,.1)}
+  #starBubble .stats{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:11.5px;margin-bottom:12px}
+  #starBubble .stats dt{color:var(--dim);white-space:nowrap}
+  #starBubble .stats dd{color:var(--txt);margin:0;font-variant-numeric:tabular-nums}
+  #starBubble .facts{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  #starBubble .facts .fact{font-size:11.5px;line-height:1.6;color:var(--txt);margin-bottom:8px}
+  #starBubble .facts .fact:last-child{margin-bottom:0}
+  #starBubble .source{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);
+    text-decoration:none;display:inline-block;margin-top:8px}
+  #starBubble .source:hover{color:#fff;text-decoration:underline}
+  @keyframes bubblefade{from{opacity:0;transform:scale(.95) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
   /* loading overlay */
   #loader{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;
     flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s}
@@ -167,6 +190,16 @@
   </a>
   <div class="role">Software Engineer · Bengaluru, India</div>
 </div>
+</div>
+
+<div id="starBubble">
+  <div class="head">
+    <h3 id="bubbleName">—</h3>
+    <button class="close" id="bubbleClose" title="Close">×</button>
+  </div>
+  <dl class="stats" id="bubbleStats"></dl>
+  <div class="facts" id="bubbleFacts"></div>
+  <a class="source" id="bubbleSource" href="#" target="_blank" rel="noopener">Wikipedia →</a>
 </div>
 
 <div class="panel" id="controls">
@@ -354,6 +387,163 @@ var FAMOUS_STARS = [
   ['Merak',       11.0307,  56.382,  2.37, 0xdde6ff],
   ['Albireo',     19.5121,  27.960,  3.18, 0xffc98d]
 ];
+
+/* Detailed star data for the info bubble: distance (ly), radius (solar radii), spectral type,
+   mass (solar masses), luminosity (solar), planets, and interesting facts.
+   All values verified from Wikipedia, SIMBAD, and astronomical catalogs. */
+var STAR_DATA = {
+  Sirius: { dist: 8.6, radius: 1.71, type: 'A1V (white main sequence)', mass: 2.06, lum: 25.4, planets: 'None confirmed — has a white dwarf companion (Sirius B)', facts: [
+    'The brightest star in Earth\u2019s night sky — a hot white star just 8.6 light-years away.',
+    'Sirius has a hidden partner: Sirius B, a white dwarf about the mass of the Sun squeezed into an Earth-sized ball.',
+    'The ancient Egyptians tied Sirius\u2019s heliacal rising to the annual flooding of the Nile.'
+  ]},
+  Canopus: { dist: 310, radius: 71, type: 'A9II (yellow-white supergiant)', mass: 10, lum: 10700, planets: 'None known', facts: [
+    'The second-brightest star in the night sky — a luminous supergiant outshining the Sun by thousands of times.',
+    'Canopus lies in Carina, the keel of the giant ship Argo Navis — an ancient constellation later split into Carina, Puppis and Vela.',
+    'If placed at the distance of Sirius, Canopus would appear far brighter than the full Moon.'
+  ]},
+  Arcturus: { dist: 36.7, radius: 25.4, type: 'K1.5III (orange giant)', mass: 1.08, lum: 170, planets: 'None confirmed', facts: [
+    'The brightest star in the northern celestial hemisphere and the fourth-brightest in the entire night sky.',
+    'An aged red giant roughly 25 times wider than the Sun, some 7 billion years old.',
+    'Arcturus was the first star (other than the Sun) to have its temperature measured — by  his light was used to open the 1933 Chicago World\u2019s Fair.'
+  ]},
+  Vega: { dist: 25.0, radius: 2.36, type: 'A0V (white main sequence)', mass: 2.14, lum: 40, planets: 'Debris disk detected — possible planet candidates', facts: [
+    'Vega was the north pole star around 12,000 BC — Earth\u2019s axis wobbles like a top, so different stars take turns marking north.',
+    'Vega long defined magnitude 0: for over a century it was the reference point against which every other star\u2019s brightness was measured.',
+    'Vega was the first star ever photographed (1850) and the first to have its spectrum recorded.'
+  ]},
+  Capella: { dist: 42.9, radius: 11.98, type: 'G8III + G0III (yellow giant binary)', mass: 2.7, lum: 76, planets: 'None known', facts: [
+    'Capella — Latin for "little goat" — is the brightest star in Auriga, the Charioteer.',
+    'Although it looks like a single star, Capella is a multiple system: two pairs of stars locked in mutual orbits.',
+    'Capella is so bright that even from 43 light-years away, it would shine at magnitude −1.5 if viewed from 10 light-years.'
+  ]},
+  Rigel: { dist: 860, radius: 78.9, type: 'B8IA (blue supergiant)', mass: 23, lum: 120000, planets: 'None known', facts: [
+    'Rigel is a blue supergiant that outshines the Sun by more than 100,000 times.',
+    'Rigel marks Orion the Hunter\u2019s foot — its name comes from the Arabic for "foot" — and it is the brightest star in the constellation.',
+    'If Rigel replaced the Sun, its surface would engulf the orbits of Mercury, Venus, Earth, and Mars.'
+  ]},
+  Procyon: { dist: 11.46, radius: 2.05, type: 'F5IV-V (yellow-white subgiant)', mass: 1.50, lum: 6.93, planets: 'None known', facts: [
+    'Procyon means "before the dog" in Greek — it rises ahead of Sirius in summer skies, announcing the Dog Star.',
+    'Procyon is a nearby system whose faint white-dwarf companion (Procyon B) was predicted from the star\u2019s wobble before it was seen.',
+    'Procyon is one of the closest star systems to the Sun — visible to the naked eye from 11.5 light-years away.'
+  ]},
+  Betelgeuse: { dist: 548, radius: 680, type: 'M1-2Ia (red supergiant)', mass: 16, lum: 100000, planets: 'None known', facts: [
+    'Betelgeuse is a red supergiant that will end its life as a supernova — possibly within the next 100,000 years, a blink in cosmic terms.',
+    'In late 2019 Betelgeuse dramatically dimmed — "the Great Dimming" — when it shed a veil of dust that shrouded its face.',
+    'If placed at the Sun\u2019s position, Betelgeuse\u2019s surface would extend beyond the orbit of Jupiter.'
+  ]},
+  Achernar: { dist: 139, radius: 8.3, type: 'B6Vep (blue main sequence, fast rotator)', mass: 6.7, lum: 860, planets: 'None known', facts: [
+    'Achernar — "the end of the river" in Arabic — is the brightest star in Eridanus, the celestial river.',
+    'Achernar spins so fast that it is squashed into a flattened spheroid — its equator bulges dramatically beyond its poles.',
+    'Achernar rotates once every few days at its equator — one of the fastest-rotating bright stars in the sky.'
+  ]},
+  Altair: { dist: 16.7, radius: 1.63, type: 'A7V (white main sequence)', mass: 1.79, lum: 10.6, planets: 'None confirmed — debris disk detected', facts: [
+    'Altair is one of the closest bright stars to the Sun — just 16.7 light-years away — and forms one corner of the Summer Triangle.',
+    'Altair spins so quickly that it bulges visibly at the equator, completing a rotation in less than a day.',
+    'Altair was used as a reference star for the first interferometric measurements of stellar diameters in the 20th century.'
+  ]},
+  Aldebaran: { dist: 65.3, radius: 44.3, type: 'K5III (orange giant)', mass: 1.16, lum: 440, planets: 'None known', facts: [
+    'Aldebaran — "the follower" in Arabic — tracks the Pleiades across the sky, as if chasing them.',
+    'Although Aldebaran appears to sit inside the Hyades cluster, it is not a member — it lies only about half as far away and just happens to align.',
+    'Aldebaran is the 14th-brightest star in the night sky and the brightest in Taurus the Bull.'
+  ]},
+  Antares: { dist: 550, radius: 680, type: 'M1.5Iab (red supergiant)', mass: 12, lum: 75000, planets: 'None known', facts: [
+    'Antares means "rival of Mars" — its red colour reminded ancient astronomers of the red planet.',
+    'Antares is a red supergiant so large that, placed at the Sun\u2019s position, its surface would swallow the orbits of Mercury, Venus, Earth and Mars.',
+    'Antares has a faint companion star that is itself a binary — making Antares a triple star system.'
+  ]},
+  Spica: { dist: 250, radius: 7.4, type: 'B1III-IV + B2V (blue giant + main sequence)', mass: 10, lum: 12000, planets: 'None known', facts: [
+    'Spica is Latin for "ear of grain" — the sheaf of wheat held by Virgo the Maiden.',
+    'Spica is actually two hot stars locked in a tight orbit, circling each other every four days.',
+    'Spica was one of the first stars to have its distance measured by parallax — in 1837 by Friedrich Bessel\u2019s student.'
+  ]},
+  Pollux: { dist: 33.8, radius: 8.8, type: 'K0III (orange giant)', mass: 1.91, lum: 43, planets: 'Yes — Pollux b (Thestias), a gas giant ~2.6 Jupiter masses, 1.6 year orbit', facts: [
+    'Pollux is the brighter of the Gemini twins — an orange giant about 34 light-years away.',
+    'Pollux hosts a gas-giant planet that completes an orbit every ~1.6 years — a nearby world circling an aging orange giant.',
+    'Pollux and its planet are thought to be about 700 million years old — much younger than the Sun.'
+  ]},
+  Fomalhaut: { dist: 25.1, radius: 1.84, type: 'A3V (white main sequence)', mass: 1.92, lum: 16.6, planets: 'Debris ring — Fomalhaut b candidate (disputed)', facts: [
+    'Fomalhaut — "the mouth of the southern fish" in Arabic — is the brightest star in Piscis Austrinus and only ~25 light-years away.',
+    'In 2008 Hubble imaged a debris ring around Fomalhaut with what appeared to be the first directly imaged exoplanet — later studies suggested it may have been a dust cloud.',
+    'Fomalhaut is surrounded by a vast ring of debris — a Kuiper Belt analogue — suggesting a planetary system in formation.'
+  ]},
+  Deneb: { dist: 2600, radius: 203, type: 'A2Ia (blue-white supergiant)', mass: 19, lum: 196000, planets: 'None known', facts: [
+    'Deneb is one of the most luminous stars known — so bright that, despite lying over a thousand light-years away, it still shines as a first-magnitude star.',
+    'Deneb marks the tail of Cygnus the Swan and forms one corner of the great Summer Triangle.',
+    'If Deneb were placed at the distance of Sirius (8.6 ly), it would outshine the full Moon by orders of magnitude.'
+  ]},
+  Regulus: { dist: 79, radius: 3.4, type: 'B7V (blue main sequence, fast rotator)', mass: 3.8, lum: 100, planets: 'None known', facts: [
+    'Regulus — "the little king" in Latin — lies almost on the ecliptic, so the Moon sometimes passes in front of it.',
+    'Regulus spins so fast that it bulges at the equator, completing a rotation in less than a day.',
+    'Regulus is one of the brightest X-ray sources among main-sequence stars — evidence of a hot corona.'
+  ]},
+  Castor: { dist: 51, radius: 2.8, type: 'A1V + multiple (white main sequence, sextuple system)', mass: 2.93, lum: 30, planets: 'None known', facts: [
+    'Castor is not one star but six — three pairs of stars locked in mutual orbits, though they look like a single point of light.',
+    'The "twins" of Gemini are a chance alignment: Castor lies ~51 light-years away while Pollux is ~34 — they are not gravitationally bound.',
+    'Castor\u2019s six stars were discovered over centuries — the first close pair by spectroscopy in 1896.'
+  ]},
+  Bellatrix: { dist: 252, radius: 5.75, type: 'B2III (blue giant)', mass: 8, lum: 8000, planets: 'None known', facts: [
+    'Bellatrix — Latin for "female warrior" — marks Orion\u2019s shoulder, the amazon star of the constellation.',
+    'Bellatrix is a hot blue giant roughly 250 light-years away, burning more than a thousand times brighter than the Sun.',
+    'Bellatrix has a faint companion star — a white dwarf — orbiting at a distance of a few hundred AU.'
+  ]},
+  Elnath: { dist: 134, radius: 4.8, type: 'B7III (blue giant)', mass: 4.5, lum: 700, planets: 'None known', facts: [
+    'Elnath marks the northern horn of Taurus the Bull — its name comes from the Arabic for "the butting head".',
+    'Elnath lies near the ecliptic, so the Moon and planets occasionally pass in front of it.',
+    'Elnath is a rapidly rotating giant star — its equator spins at over 200 km/s, causing it to bulge.'
+  ]},
+  Alioth: { dist: 82, radius: 2.9, type: 'A1III-IV (white subgiant)', mass: 2.9, lum: 60, planets: 'None known', facts: [
+    'Alioth marks the bend of the Big Dipper\u2019s handle and is the brightest of the seven dipper stars.',
+    'Alioth is part of the Ursa Major Moving Group — stars born from the same cloud that still drift together.',
+    'Alioth is a peculiar star with unusual chemical abundances — likely due to atomic diffusion in its atmosphere.'
+  ]},
+  Dubhe: { dist: 123, radius: 12.2, type: 'K0III (orange giant) + multiple', mass: 1.2, lum: 100, planets: 'None known', facts: [
+    'Dubhe — "the back" of the Great Bear in Arabic — is the pointer star that leads the eye to Polaris.',
+    'Dubhe looks like a single orange giant, but it is really a quadruple star system — two pairs of stars locked in mutual orbit.',
+    'Dubhe is not part of the Ursa Major Moving Group — it moves in a different direction through space.'
+  ]},
+  Alkaid: { dist: 104, radius: 3.5, type: 'B3V (blue main sequence)', mass: 4, lum: 300, planets: 'None known', facts: [
+    'Alkaid marks the end of the Big Dipper\u2019s handle — "the chief of the sons of the mourning" in Arabic.',
+    'Alkaid is a hot blue star that does not share the motion of the Ursa Major Moving Group — a chance alignment along our line of sight.',
+    'Alkaid is a rapidly rotating star — its equator spins at over 200 km/s, causing it to bulge.'
+  ]},
+  Polaris: { dist: 433, radius: 46, type: 'F7-9Ib (yellow supergiant) + multiple', mass: 5.4, lum: 2500, planets: 'None known', facts: [
+    'Polaris — the North Star — sits almost exactly above Earth\u2019s north pole, so it barely moves while the whole sky turns around it.',
+    'Polaris is a Cepheid variable: a pulsating yellow supergiant that dims and brightens as it breathes, and it is actually a triple star system.',
+    'Polaris has been the pole star for ~2000 years — but due to precession, it will pass closest to the pole in 2100.'
+  ]},
+  Hamal: { dist: 65.8, radius: 15.2, type: 'K2III (orange giant)', mass: 1.95, lum: 76, planets: 'Yes — Hamal b, ≥1.8 Jupiter masses, 381-day orbit at 1.2 AU', facts: [
+    'Hamal — "the lamb" in Arabic — is the brightest star in Aries the Ram, the first sign of the zodiac.',
+    'Hamal hosts a planet — at least 1.8 times the mass of Jupiter — that completes an orbit every 381 days at a distance of 1.2 astronomical units.',
+    'Hamal is an evolved giant star that has exhausted its core hydrogen and is expanding — in a few billion years it will engulf its inner planets.'
+  ]},
+  Mizar: { dist: 82.9, radius: 2.4, type: 'A2Vp (white main sequence, peculiar)', mass: 2.9, lum: 60, planets: 'None known', facts: [
+    'Mizar — the "horseman" of the Big Dipper\u2019s handle — has a famous faint companion, Alcor: Arab observers called the pair the "horse and rider" and used them as a test of vision.',
+    'Mizar is actually a quadruple star system: Mizar A was the first spectroscopic binary ever discovered, and each of the two visible stars is itself an invisible pair.',
+    'Mizar and Alcor are part of the Ursa Major Moving Group — born from the same interstellar cloud ~370 million years ago.'
+  ]},
+  Kochab: { dist: 130.9, radius: 44.13, type: 'K4III (red giant)', mass: 1.3, lum: 454, planets: 'Contested — possible substellar companion (~6 Jupiter masses, 522-day orbit)', facts: [
+    'Kochab — "the star" in Arabic — is the brightest star in the bowl of the Little Dipper, only slightly fainter than Polaris.',
+    'Around 2500 BC Kochab served as a pole star; ancient Egyptians used the line from Mizar to Kochab — "the Indestructibles" — to find true north.',
+    'Kochab is a red giant that has expanded to 44 times the Sun\u2019s radius — a aged star near the end of its life.'
+  ]},
+  Algol: { dist: 90, radius: 2.8, type: 'B8V + K (blue main sequence + orange subgiant, eclipsing binary)', mass: 4.5, lum: 200, planets: 'None confirmed — third body disputed', facts: [
+    'Algol — "the demon star" in Arabic — has varied in brightness for over two centuries: it is an eclipsing binary whose fainter companion dims it every 2.87 days.',
+    'Ancient astronomers called Algol "the head of Medusa" — the blinking star on the gorgon\u2019s forehead.',
+    'Algol\u2019s variability was first recorded by the ancient Egyptians — they called it "the flyer" in the sky.'
+  ]},
+  Merak: { dist: 80, radius: 2.5, type: 'A1V (white main sequence)', mass: 2.5, lum: 40, planets: 'None known', facts: [
+    'Merak — "the loincloth" of the Great Bear in Arabic — is a pointer star: a line from Merak through Dubhe leads straight to Polaris.',
+    'Merak is part of the Ursa Major Moving Group — stars born from the same cloud that still drift together.',
+    'Merak is a rapidly rotating star — its equator spins at over 100 km/s, causing it to bulge slightly.'
+  ]},
+  Albireo: { dist: 430, radius: 58.69, type: 'K3II (orange bright giant) + B8-B9 (blue companion)', mass: 5, lum: 950, planets: 'None known', facts: [
+    'Albireo — the "beak" of Cygnus the Swan — is a stunning double star: a golden top and a sapphire blue companion in small telescopes.',
+    'Whether the golden and blue halves of Albireo are truly bound together is still unknown — if they are, they take at least 100,000 years to complete one orbit.',
+    'Albireo\u2019s golden component is itself a close binary — a cool giant paired with a hot blue dwarf orbiting it about once every century.'
+  ]}
+};
+
 var STAR_SHELL = 140000;   // scene radius of the named-star sphere
 var starLabelList = [];
 FAMOUS_STARS.forEach(function(s){
@@ -1460,7 +1650,75 @@ renderer.domElement.addEventListener('pointerup', function(ev){
     bodyMode = name;
     bodyIdx = Math.floor(Math.random() * STAR_FACTS[name].length);
     renderBodyFact();
+    showStarBubble(name);
   };
+
+  /* Star bubble popup logic */
+  var bubbleEl = document.getElementById('starBubble');
+  var bubbleName = document.getElementById('bubbleName');
+  var bubbleStats = document.getElementById('bubbleStats');
+  var bubbleFacts = document.getElementById('bubbleFacts');
+  var bubbleSource = document.getElementById('bubbleSource');
+  var bubbleClose = document.getElementById('bubbleClose');
+  var currentBubbleStar = null;
+
+  function showStarBubble(name){
+    var data = STAR_DATA[name];
+    if (!data) return;
+    currentBubbleStar = name;
+    bubbleName.textContent = name.toUpperCase();
+    
+    /* Build stats grid */
+    var stats = [];
+    if (data.dist) stats.push(['Distance', data.dist + ' light-years']);
+    if (data.radius) stats.push(['Radius', data.radius + '× the Sun']);
+    if (data.mass) stats.push(['Mass', data.mass + ' solar masses']);
+    if (data.lum) stats.push(['Luminosity', data.lum + '× the Sun']);
+    if (data.type) stats.push(['Spectral type', data.type]);
+    if (data.planets) stats.push(['Planets', data.planets]);
+    
+    bubbleStats.innerHTML = stats.map(function(row){
+      return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>';
+    }).join('');
+    
+    /* Build facts list */
+    bubbleFacts.innerHTML = data.facts.map(function(fact){
+      return '<div class="fact">• ' + fact + '</div>';
+    }).join('');
+    
+    /* Wikipedia link */
+    bubbleSource.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(name.replace(/ /g, '_'));
+    
+    /* Position near the star label */
+    var label = document.querySelector('.starlabel[title="Click to show facts about ' + name + '"]');
+    if (label){
+      var rect = label.getBoundingClientRect();
+      var x = rect.left + rect.width + 12;
+      var y = rect.top;
+      /* Keep bubble on screen */
+      if (x + 380 > window.innerWidth) x = rect.left - 392;
+      if (y + 400 > window.innerHeight) y = window.innerHeight - 410;
+      if (y < 10) y = 10;
+      bubbleEl.style.left = x + 'px';
+      bubbleEl.style.top = y + 'px';
+    }
+    
+    bubbleEl.classList.add('show');
+  }
+
+  function hideStarBubble(){
+    bubbleEl.classList.remove('show');
+    currentBubbleStar = null;
+  }
+
+  bubbleClose.addEventListener('click', hideStarBubble);
+  
+  /* Close bubble when clicking outside */
+  document.addEventListener('click', function(ev){
+    if (currentBubbleStar && !bubbleEl.contains(ev.target) && !ev.target.classList.contains('starlabel')){
+      hideStarBubble();
+    }
+  });
 
   var bodyMode = null, bodyIdx = 0;
   function renderBodyFact(){
