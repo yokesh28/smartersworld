@@ -233,8 +233,8 @@ function jdFromMs(ms){ return ms/86400000 + 2440587.5; }
 function norm180(x){ return ((x+180)%360+360)%360-180; }
 
 /* ============================== lights ============================== */
-scene.add(new THREE.AmbientLight(0x334466, 0.22));
-var sunLight = new THREE.PointLight(0xfff4e0, 2.0, 0, 1); // distance 0 → no falloff (legacy mode)
+scene.add(new THREE.AmbientLight(0x223344, 0.15));
+var sunLight = new THREE.PointLight(0xfff8f0, 2.2, 0, 1); // distance 0 → no falloff (legacy mode)
 scene.add(sunLight);
 
 /* ============================== textures ============================== */
@@ -461,12 +461,12 @@ function buildCountryBorders(){
 }
 
 /* ============================== the Sun ============================== */
-var sunMat = new THREE.MeshBasicMaterial({color:0xffe9c4});
+var sunMat = new THREE.MeshBasicMaterial({color:0xffffff});
 var sunMesh = new THREE.Mesh(new THREE.SphereGeometry(16, 64, 32), sunMat);
 scene.add(sunMesh);
 texLoader.load('assets/textures/sun.jpg', function(t){
   t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
-  sunMat.map = t; sunMat.color.set(0xffffff); sunMat.needsUpdate = true;
+  sunMat.map = t; sunMat.needsUpdate = true;
 });
 function glowSprite(size, inner, outer){
   var c = document.createElement('canvas'); c.width = c.height = 256;
@@ -483,8 +483,8 @@ function glowSprite(size, inner, outer){
   spr.scale.set(size,size,1);
   return spr;
 }
-var sunGlow = glowSprite(44,'rgba(255,244,214,0.9)','rgba(255,170,60,0.30)');
-var sunGlow2 = glowSprite(92,'rgba(255,220,160,0.18)','rgba(255,140,40,0.07)');
+var sunGlow = glowSprite(48,'rgba(255,250,240,0.95)','rgba(255,200,100,0.25)');
+var sunGlow2 = glowSprite(96,'rgba(255,240,200,0.12)','rgba(255,160,60,0.04)');
 scene.add(sunGlow); scene.add(sunGlow2);
 
 /* ============================== body definitions ============================== */
