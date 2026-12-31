@@ -76,6 +76,8 @@
   #moonList .none{font-size:11px;color:var(--dim);font-style:italic}
   #infoTable a{color:var(--accent2);text-decoration:none}
   #infoTable a:hover{text-decoration:underline}
+  .bodylabel.moonlabel{font-size:9px;opacity:.85}
+  .bodylabel.moonlabel::after{width:3px;height:3px}
 
   /* bottom-right stacked tiles: space fact above credit */
   #stack{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:5}
@@ -931,6 +933,45 @@ BODIES.forEach(function(b){
    and period ratios while staying visible. Orbital periods use the real values,
    so motion speed follows the simulation speed control. Earth's Moon is skipped
    here — it already uses the exact ephemeris (Astronomy.GeoMoon). */
+/* moon labels + click-to-view helpers */
+var moonLabelList = [];
+function makeMoonLabel(parentKey, m){
+  var el = document.createElement('div');
+  el.className = 'bodylabel moonlabel';
+  el.textContent = m.name.toUpperCase();
+  el.style.color = '#'+m.c.toString(16).padStart(6,'0');
+  el.title = 'Click to view ' + m.name;
+  el.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    selectMoon(parentKey, m.name);
+    flyToMoon(parentKey, m.name);
+  });
+  document.body.appendChild(el);
+  moonLabelList.push({el:el, parentKey:parentKey, name:m.name});
+}
+function moonMeshOf(parentKey, name){
+  var b = byKey[parentKey];
+  if (!b || !b.moons3d) return null;
+  var found = null;
+  b.moons3d.forEach(function(mo){ if (mo.data.name === name) found = mo.mesh; });
+  return found;
+}
+function flyToMoon(parentKey, name){
+  var mesh = moonMeshOf(parentKey, name);
+  if (!mesh) return;
+  var target = new THREE.Vector3();
+  mesh.getWorldPosition(target);
+  var b = byKey[parentKey];
+  var dist = Math.max(b.r*7, 8);
+  var dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6) dir.set(0,0.4,1);
+  dir.normalize();
+  if (Math.abs(dir.y) < 0.18){ dir.y = 0.25; dir.normalize(); }
+  var endPos = target.clone().add(dir.multiplyScalar(dist));
+  tween = {t0:performance.now(), dur:900, fromPos:camera.position.clone(), toPos:endPos, fromTarget:controls.target.clone(), toTarget:target.clone(), key:parentKey+'|'+name};
+  followKey = null;
+}
+
 (function(){
   Object.keys(MOONS).forEach(function(key){
     if (key === 'Earth') return;            // Earth's Moon handled by real ephemeris
@@ -950,6 +991,9 @@ BODIES.forEach(function(b){
         new THREE.SphereGeometry(size, 16, 12),
         new THREE.MeshPhongMaterial({color:m.c, shininess:2})
       );
+      mesh.userData.parentKey = key;
+      mesh.userData.moonName = m.name;
+      makeMoonLabel(key, m);
       b.group.add(mesh);
       return {mesh:mesh, dist:dist, period:m.p, retro:!!m.retro, phase:(idx*137.5)%360*(Math.PI/180), data:m};
     });
@@ -1496,6 +1540,13 @@ var prevFollowPos = new THREE.Vector3();
 var tween = null;
 
 function bodyWorldPos(key){
+  if (key && key.indexOf('|')>0){
+    var mp = key.split('|');
+    var mmesh = moonMeshOf(mp[0], mp[1]);
+    if (mmesh){ var wp = new THREE.Vector3(); mmesh.getWorldPosition(wp); return wp; }
+    return new THREE.Vector3();
+  }
+  if (!key) return new THREE.Vector3();
   if (key==='Sun') return new THREE.Vector3(0,0,0);
   if (key==='ISS'){
     var e = byKey.Earth.group.position;
@@ -1772,6 +1823,22 @@ function updateHUD(){
     el.style.top  = ((-v3.y*0.5+0.5)*h).toFixed(1)+'px';
   });
 
+  // natural-satellite labels — shown when the camera is near the parent planet
+  for (var mi=0; mi<moonLabelList.length; mi++){
+    var ml = moonLabelList[mi];
+    var pb = byKey[ml.parentKey];
+    var showMoonLabel = labelsOn && pb && pb.group &&
+      (camera.position.distanceTo(pb.group.position) < pb.r*30 || selectedMoon === ml.name);
+    var mMesh = showMoonLabel ? moonMeshOf(ml.parentKey, ml.name) : null;
+    if (!mMesh){ ml.el.style.display='none'; continue; }
+    mMesh.getWorldPosition(v3);
+    v3.project(camera);
+    if (v3.z > 1 || v3.z < -1){ ml.el.style.display='none'; continue; }
+    ml.el.style.display = 'block';
+    ml.el.style.left = ((v3.x*0.5+0.5)*w).toFixed(1)+'px';
+    ml.el.style.top  = ((-v3.y*0.5+0.5)*h).toFixed(1)+'px';
+  }
+
   // famous-star labels (fixed J2000 sky positions, projected each frame)
   for (var si=0; si<starLabelList.length; si++){
     var sl = starLabelList[si];
@@ -1891,12 +1958,16 @@ renderer.domElement.addEventListener('pointerup', function(ev){
   mouse.y = -(ev.clientY/window.innerHeight)*2+1;
   ray.setFromCamera(mouse, camera);
   var targets = [sunMesh, issMesh];
-  BODIES.forEach(function(b){ targets.push(b.mesh); });
+  BODIES.forEach(function(b){
+    targets.push(b.mesh);
+    if (b.moons3d) b.moons3d.forEach(function(mo){ targets.push(mo.mesh); });
+  });
   var hits = ray.intersectObjects(targets, false);
   if (hits.length){
     var obj = hits[0].object;
     if (obj === sunMesh) selectBody('Sun', true);
     else if (obj === issMesh) selectBody('ISS', true);
+    else if (obj.userData && obj.userData.moonName){ selectMoon(obj.userData.parentKey, obj.userData.moonName); flyToMoon(obj.userData.parentKey, obj.userData.moonName); }
     else for (var i=0;i<BODIES.length;i++) if (BODIES[i].mesh===obj){ selectBody(BODIES[i].key, true); break; }
   }
 });
