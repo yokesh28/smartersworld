@@ -911,18 +911,6 @@ BODIES.forEach(function(b){
   
   var kuiperBelt = new THREE.Points(geometry, material);
   scene.add(kuiperBelt);
-  
-  // Add a subtle ring to show the extent
-  var ringGeo = new THREE.RingGeometry(KUIPER_INNER * AU, KUIPER_OUTER * AU, 64);
-  var ringMat = new THREE.MeshBasicMaterial({
-    color: 0x4466aa,
-    transparent: true,
-    opacity: 0.08,
-    side: THREE.DoubleSide
-  });
-  var ring = new THREE.Mesh(ringGeo, ringMat);
-  ring.rotation.x = Math.PI / 2;
-  scene.add(ring);
 })();
 
 /* ============================== ISS (International Space Station) ============================== */
